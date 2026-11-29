@@ -1,0 +1,32 @@
+# Сборка установщика Windows и публикация в GitHub Release.
+# Запуск: создайте тег, например:  git tag v1.9.5 && git push origin v1.9.5
+# Версия в launcher/package.json должна совпадать с тегом (1.9.5 <-> v1.9.5).
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Проверка версии
+        shell: bash
+        run: |
+          V=$(node -p "require('./launcher/package.json').version")
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Тег ${GITHUB_REF_NAME} не совпадает с версией $V в launcher/package.json"; exit 1; }
+      - name: Установка и тесты
+        working-directory: launcher
+        run: |
+          npm install
+          npm test
+      - name: Сборка установщика
+        working-directory: launcher
+        run: npx electron-builder --win --x64 --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/dist/SA-Launcher-Setup-*.exe
