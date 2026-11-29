@@ -1,0 +1,19 @@
+name = "sa-backend"
+main = "src/index.mjs"
+compatibility_date = "2024-11-01"
+
+# База D1 (бесплатно). Создайте командой:  npx wrangler d1 create sa-backend
+# и впишите полученный database_id ниже.
+[[d1_databases]]
+binding = "DB"
+database_name = "sa-backend"
+database_id = "ВСТАВЬТЕ-database_id-ИЗ-ВЫВОДА-КОМАНДЫ"
+
+# Раз в час: удаление просроченных тестовых аккаунтов и старых служебных записей
+[triggers]
+crons = ["17 * * * *"]
+
+# Секреты (НЕ хранятся в файле; задаются командой  npx wrangler secret put ИМЯ):
+#   OWNER_UUID       UUID вашего Minecraft-аккаунта (владелец). Не задан — владельца нет вообще.
+#   SESSION_SECRET   случайная строка не короче 32 символов (подпись сессий)
+#   DISCORD_WEBHOOK  (необязательно) адрес вебхука Discord для объявлений
