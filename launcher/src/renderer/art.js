@@ -347,7 +347,7 @@ const SAArt = (() => {
   }
   // Общая отрисовка: поместить существо в (x,y), отзеркалить по направлению
   const SIZE = { cat: 1, squirrel: 1, frog: 1, crab: 1, snowman: 1, castle: 1, acorn: 1, plow: 1 };
-  function draw(cx, e, wind = 0) {
+  function drawBase(cx, e, wind = 0) {
     cx.save(); cx.translate(e.x, e.y); cx.scale((e.face < 0 ? -1 : 1) * (SIZE[e.type] || 1), SIZE[e.type] || 1);
     switch (e.type) {
       case 'cat': drawCat(cx, e); break; case 'squirrel': drawSquirrel(cx, e); break; case 'frog': drawFrog(cx, e); break; case 'crab': drawCrab(cx, e); break;
@@ -355,6 +355,47 @@ const SAArt = (() => {
     }
     cx.restore();
   }
+
+  // ---------- «Реалистичный» стиль ----------
+  // Те же скелет, шаги и прыжки, но поверх готового рисунка зверя накладывается живая фактура: шерсть/кожа/панцирь по маске силуэта,
+  // объём (свет сверху, тень снизу), тёмная кайма по краю силуэта и мягкая тень на земле. Новых спрайтов и картинок не нужно.
+  let realMode = false; const REAL = new Set(['cat', 'squirrel', 'frog', 'crab']);
+  const RW = 240, RH = 190, RX = 120, RY = 150;                                                  // рабочее полотно и точка «ног» на нём
+  let ra = null, rb = null, pats = null;
+  function rnd32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function mkPats() {
+    const d = dpr(), make = (draw, seed) => { const c = mkc(128 * d, 128 * d), x = c.getContext('2d'), r = rnd32(seed); x.scale(d, d); draw(x, r); const pt = x.createPattern(c, 'repeat'); try { pt.setTransform(new DOMMatrix([1 / d, 0, 0, 1 / d, 0, 0])); } catch (_) {} return pt; };   // фактура рисуется в физических пикселях: на HiDPI остаётся чёткой
+    const wrap = (x, px, py, f) => { for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) f(px + ox, py + oy); };
+    return {
+      fur: make((x, r) => { x.lineCap = 'round'; for (let i = 0; i < 1100; i++) { const px = r() * 128, py = r() * 128, a = 1.57 + (r() - .5) * 1.3, l = 2.5 + r() * 3.5, dark = r() < .6; x.lineWidth = .6 + r() * .5; x.strokeStyle = dark ? `rgba(40,20,5,${.22 + r() * .3})` : `rgba(255,236,205,${.14 + r() * .22})`; wrap(x, px, py, (qx, qy) => { x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(a) * l, qy + Math.sin(a) * l); x.stroke(); }); } }, 11),
+      skin: make((x, r) => { for (let i = 0; i < 70; i++) { const px = r() * 128, py = r() * 128, rr = 2 + r() * 5; wrap(x, px, py, (qx, qy) => { x.fillStyle = `rgba(10,50,10,${.1 + r() * .14})`; x.beginPath(); x.arc(qx, qy, rr, 0, TAU); x.fill(); }); }
+        for (let i = 0; i < 160; i++) { const px = r() * 128, py = r() * 128; wrap(x, px, py, (qx, qy) => { x.fillStyle = r() < .5 ? 'rgba(255,255,230,.3)' : 'rgba(0,30,0,.25)'; x.beginPath(); x.arc(qx, qy, .5 + r() * .9, 0, TAU); x.fill(); }); } }, 23),
+      shell: make((x, r) => { for (let i = 0; i < 420; i++) { const px = r() * 128, py = r() * 128, rr = .6 + r() * 1.3, dark = r() < .5; wrap(x, px, py, (qx, qy) => { x.fillStyle = dark ? `rgba(80,10,0,${.18 + r() * .2})` : `rgba(255,205,170,${.2 + r() * .22})`; x.beginPath(); x.arc(qx, qy, rr, 0, TAU); x.fill(); }); } }, 37)
+    };
+  }
+  function realDraw(cx, e, wind) {
+    const d = dpr(); if (!ra) { ra = mkc(RW * d, RH * d); rb = mkc(RW * d, RH * d); pats = mkPats(); }
+    if (ra.width !== Math.round(RW * d)) { ra.width = rb.width = Math.round(RW * d); ra.height = rb.height = Math.round(RH * d); pats = mkPats(); }
+    const a = ra.getContext('2d'), b = rb.getContext('2d'), fur = e.type === 'cat' || e.type === 'squirrel';
+    a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.globalAlpha = 1; a.clearRect(0, 0, ra.width, ra.height); a.setTransform(d, 0, 0, d, 0, 0);
+    drawBase(a, { ...e, x: RX, y: RY }, wind);
+    a.globalCompositeOperation = 'source-atop';
+    // фактура (смещение по seed: у разных зверей рисунок разный)
+    a.save(); a.translate((e.seed || 0) * 17 % 128, (e.seed || 0) * 29 % 128); a.fillStyle = fur ? pats.fur : e.type === 'frog' ? pats.skin : pats.shell; a.globalAlpha = fur ? .78 : .8; a.fillRect(-128, -128, RW + 256, RH + 256); a.restore();
+    a.globalAlpha = 1; let g = a.createLinearGradient(0, RY - 62, 0, RY + 2);                    // объём: свет сверху — тень снизу
+    g.addColorStop(0, 'rgba(255,246,220,.26)'); g.addColorStop(.5, 'rgba(255,246,220,0)'); g.addColorStop(1, 'rgba(15,6,0,.34)'); a.fillStyle = g; a.fillRect(0, 0, RW, RH);
+    if (!fur) { const sp = a.createRadialGradient(RX - 6, RY - 22, 0, RX - 6, RY - 22, 22); sp.addColorStop(0, 'rgba(255,255,255,.34)'); sp.addColorStop(1, 'rgba(255,255,255,0)'); a.fillStyle = sp; a.fillRect(0, 0, RW, RH); }   // влажный блик на коже/панцире
+    // тёмная кайма по нижнему-правому краю силуэта (внутренняя тень) — даёт ощущение толщины
+    b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, rb.width, rb.height); b.drawImage(ra, 0, 0);
+    b.globalCompositeOperation = 'source-in'; b.fillStyle = fur ? 'rgba(40,18,4,.55)' : 'rgba(10,30,10,.5)'; b.fillRect(0, 0, rb.width, rb.height);
+    b.globalCompositeOperation = 'destination-out'; b.drawImage(ra, -1.7 * d, -2.2 * d);
+    a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-atop'; a.drawImage(rb, 0, 0); a.globalCompositeOperation = 'source-over';
+    cx.save(); const al = cx.globalAlpha;                                                         // мягкая тень на земле + сам зверь с лёгкой падающей тенью
+    if (e.st !== 'air' && e.st !== 'climb') { cx.globalAlpha = al * .3; cx.fillStyle = '#000'; cx.beginPath(); cx.ellipse(e.x, e.y + 1, e.type === 'cat' ? 22 : 16, 3.2, 0, 0, TAU); cx.fill(); cx.globalAlpha = al; }
+    cx.shadowColor = 'rgba(0,0,0,.28)'; cx.shadowBlur = 4; cx.shadowOffsetY = 1.5; cx.drawImage(ra, 0, 0, ra.width, ra.height, e.x - RX, e.y - RY, RW, RH); cx.restore();
+  }
+  function draw(cx, e, wind = 0) { if (realMode && REAL.has(e.type)) realDraw(cx, e, wind); else drawBase(cx, e, wind); }
+  const setReal = on => { realMode = !!on; };
   // «Z-z-z» над спящей кошкой (рисуется без зеркала)
   function drawZ(cx, x0, y0, T, seed = 0, base = 1) {
     cx.save(); cx.fillStyle = '#d7e2ff';
@@ -375,5 +416,5 @@ const SAArt = (() => {
       return svg(10, 10, `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="${d}" fill="url(#g)" stroke="${shade(b, -.4)}" stroke-width=".25"/><path d="M5 9.4V1.6" stroke="${shade(b, -.35)}" stroke-width=".3" stroke-linecap="round"/>`); })
   };
 
-  return { gait, catGait, catRate, crabRate, CRAB_G, TAU, clamp, dpr, sprite, shade, ell, flakes, FLAKE_D, drawFlake, KINDS, LEAF_COL, leafSprite, drawLeaf, star, moon, draw, drawZ, nut, assets, ik };
+  return { gait, catGait, catRate, crabRate, CRAB_G, TAU, clamp, dpr, sprite, shade, ell, flakes, FLAKE_D, drawFlake, KINDS, LEAF_COL, leafSprite, drawLeaf, star, moon, draw, setReal, get real() { return realMode; }, drawZ, nut, assets, ik };
 })();

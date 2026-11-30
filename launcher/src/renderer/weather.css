@@ -1,5 +1,6 @@
 /* Погодные темы. Всё декоративное: pointer-events:none, ничего не перехватывает клики. Спрайты рисует pane.js на одном холсте. */
 #wx-pane{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3;pointer-events:none}
+#wx-pane-old{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3;pointer-events:none;image-rendering:pixelated}
 #wx-acc{position:fixed;z-index:6;pointer-events:none;font-size:var(--L,44px)}
 #wx-acc>*{position:absolute;display:block;max-width:none;user-select:none}
 #wx-g{position:absolute;width:0;height:0;overflow:hidden;visibility:hidden}
@@ -22,7 +23,7 @@
 #wx-acc .sg{width:.9em;left:.05em;top:.36em;transform-origin:50% 0}
 
 /* --- «Экономия ресурсов» и отсутствие движения: никаких движущихся объектов --- */
-@media(prefers-reduced-motion:reduce){#wx-pane{display:none}}
+@media(prefers-reduced-motion:reduce){#wx-pane,#wx-pane-old{display:none}}
 
 /* --- свой фон темы «Своя» --- */
 #bgimg{position:fixed;inset:0;z-index:0;display:none;pointer-events:none;overflow:hidden;background:var(--bg)}

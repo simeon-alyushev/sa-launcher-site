@@ -33,13 +33,13 @@ const SAFx = (() => {
   }
   function oldSun(dt) {
     const k = dt * 60;   // шаг в «кадрах по 60 к/с»: скорость не зависит от FPS
-    const x = W * .88, y = Math.min(H * .1, 30), pu = .5 + .5 * Math.sin(T * .8), M = Math.max(W, H);
+    const SUN_R = 48, x = W * .88, y = SUN_R + 12, pu = .5 + .5 * Math.sin(T * .8), M = Math.max(W, H);   // SUN_R — фиксированный радиус диска (диаметр ≈ 96 px), диск целиком в кадре
     const g = cx.createRadialGradient(x, y, 0, x, y, M * .7);
     g.addColorStop(0, `rgba(255,185,60,${.7 + .15 * pu})`); g.addColorStop(.25, `rgba(255,170,60,${.2 + .08 * pu})`); g.addColorStop(1, 'rgba(255,170,60,0)');
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     cx.save(); cx.translate(x, y); cx.rotate(T * .05); cx.fillStyle = 'rgba(255,170,40,.2)';
     for (let i = 0; i < 12; i++) { cx.rotate(Math.PI / 6); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-60, M * 1.2); cx.lineTo(60, M * 1.2); cx.fill(); }
-    cx.restore(); const r = 24 + 3 * pu, d = cx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);   // диск насыщенный и с контурной каймой: виден и на светлом фоне
+    cx.restore(); const r = SUN_R, d = cx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);   // диск насыщенный и с контурной каймой: виден и на светлом фоне
     d.addColorStop(0, '#fff7c6'); d.addColorStop(.55, '#ffcf3f'); d.addColorStop(1, '#ff9a1a');
     cx.beginPath(); cx.arc(x, y, r, 0, 6.28); cx.fillStyle = d; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = 'rgba(214,105,8,.65)'; cx.stroke();
     for (const p of old) { SAField.push(p, dt, .8, 1.6); p.y -= .25 * p.s * k; p.x += Math.sin(T + p.p) * .3 * k; if (p.y < -10) { p.y = H + 10; p.x = R(0, W); } cx.beginPath(); cx.arc(p.x, p.y, 1.5 + p.s * 2, 0, 6.28); cx.fillStyle = `rgba(255,190,70,${.2 + .3 * p.s})`; cx.fill(); }
