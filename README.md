@@ -49,6 +49,17 @@ The project focuses on customization, performance, convenience, and giving playe
 - Support for player capes.
 - Skin management through official Mojang APIs.
 
+### SA Community
+- Catalog of player-made packs: a list of Modrinth mods, resource packs and shaders (no files, no external links).
+- One-click install through the regular instance wizard, publish your own pack, report, owner moderation. Requires the SA server (see `worker/README.md`).
+
+### Mod Tools
+- Mod manager, compatibility checker, Update Center with rollback, performance monitor and recovery mode.
+
+### Living Interface
+- Weather themes with animals (frogs, squirrels, crabs, cats) in three styles: new, old pixel art and realistic.
+- The mouse scatters snow, leaves and raindrops; animals can be picked up and thrown.
+
 ### Customization
 - Multiple interface themes:
   - Dark
