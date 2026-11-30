@@ -53,6 +53,25 @@
     'wizard:plan': o => { const r = (o.items || []).map(i => ({ project: i.project, title: i.title, icon: i.icon, type: i.type, neededBy: [], ok: true, version: 'v1', versionName: '1.0' })); if (r.some(x => x.type === 'mod')) r.push({ project: 'DEPDEP01', title: 'Fabric API', icon: svg('#c84'), type: 'mod', neededBy: [r.find(x => x.type === 'mod').title], ok: true, version: 'v2', versionName: '0.100' }); return r; },
     'wizard:create': o => ({ instance: inst[0], installed: (o.items || []).length, failed: [] }),
     'bg:add': rid => window.__bgAdd ? window.__bgAdd(rid) : null, 'bg:remove': id => window.__bgRemove ? window.__bgRemove(id) : { list: [], sel: '' },
+    // Бэкенд-заглушка для проверки интерфейса Community: ?backend=1 (в обычном превью бэкенда нет)
+    ...(q.get('backend') === '1' ? (() => {
+      const items = [{ type: 'mod', slug: 'sodium', name: 'Sodium' }, { type: 'mod', slug: 'lithium', name: 'Lithium' }, { type: 'shader', slug: 'complementary-reimagined', name: 'Complementary' }];
+      const mk = (id, t, st, extra = {}) => ({ id, title: t, desc: 'Описание ' + t, mcVersion: '1.20.1', loader: 'fabric', author: 'Alice', downloads: 12, status: st, createdAt: now, itemCount: items.length, items, ...extra });
+      const db = [mk('aaaaaaaaaaaa', 'Лёгкая сборка', 'approved'), mk('bbbbbbbbbbbb', 'Ещё одна', 'approved', { downloads: 3 })], mine = [mk('cccccccccccc', 'Моя сборка', 'pending')], queue = [mk('dddddddddddd', 'На проверке', 'pending', { reports: 2 })]; window.__cm = { db, mine, queue, calls: [] };
+      return {
+        'backend:status': () => ({ configured: true, signedIn: true, owner: true, uid: 'mc-x', error: '', host: 'sa.example' }),
+        'backend:call': ({ name, data }) => { window.__cm.calls.push([name, data]); switch (name) {
+          case 'communityList': return { ok: true, packs: db.filter(p => !data.q || p.title.toLowerCase().includes(String(data.q).toLowerCase())).map(p => ({ ...p, items: undefined })), more: false };
+          case 'communityGet': { const p = [...db, ...mine, ...queue].find(x => x.id === data.id); if (!p) throw new Error('err:fbNotFound'); return { ok: true, pack: p }; }
+          case 'communityMine': return { ok: true, packs: mine }; case 'communityPublish': mine.unshift(mk('eeeeeeeeeeee', data.title, 'pending')); return { ok: true, id: 'eeeeeeeeeeee' };
+          case 'communityReport': return { ok: true, hidden: false }; case 'communityDownload': return { ok: true, counted: true };
+          case 'communityDelete': return { ok: true }; case 'ownerCommunityQueue': return { ok: true, packs: queue.slice() };
+          case 'ownerCommunityApprove': case 'ownerCommunityReject': queue.length = 0; return { ok: true };
+        } return {}; },
+        'community:export': () => ({ name: 'Моя сборка', mcVersion: '1.20.1', loader: 'fabric', items, skipped: 1 }),
+        'community:resolve': o => ({ items: o.items.map(i => ({ project: 'AANobbMI', type: i.type, name: i.name })), missing: [] })
+      };
+    })() : {}),
     'launcher:check': () => ({ available: false, current: '1.7.0' }), 'app:pendingLink': () => null
   };
   window.sa = {

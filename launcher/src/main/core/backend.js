@@ -19,8 +19,22 @@ const ROUTES = {
   ownerAnnounce: d => ['POST', '/v1/owner/discord/announce', { text: d.text }],
   ownerTestList: () => ['GET', '/v1/owner/testaccounts'],
   ownerTestCreate: d => ['POST', '/v1/owner/testaccounts', { nick: d.nick }],
-  ownerTestDelete: d => ['DELETE', '/v1/owner/testaccounts/' + id8(d)]
+  ownerTestDelete: d => ['DELETE', '/v1/owner/testaccounts/' + id8(d)],
+  // SA Community. Публичные (без входа) помечены в PUBLIC
+  communityList: d => ['GET', '/v1/community/packs?' + qs({ q: d.q, sort: d.sort === 'popular' ? 'popular' : '', version: d.version, loader: d.loader, page: Math.max(0, Math.min(500, Number(d.page) || 0)) })],
+  communityGet: d => ['GET', '/v1/community/packs/' + pid(d)],
+  communityDownload: d => ['POST', '/v1/community/packs/' + pid(d) + '/download', {}],
+  communityMine: () => ['GET', '/v1/community/mine'],
+  communityPublish: d => ['POST', '/v1/community/packs', { title: d.title, desc: d.desc, mcVersion: d.mcVersion, loader: d.loader, items: d.items }],
+  communityReport: d => ['POST', '/v1/community/packs/' + pid(d) + '/report', { reason: d.reason }],
+  communityDelete: d => ['DELETE', '/v1/community/packs/' + pid(d)],
+  ownerCommunityQueue: () => ['GET', '/v1/owner/community/queue'],
+  ownerCommunityApprove: d => ['POST', '/v1/owner/community/' + pid(d) + '/approve', {}],
+  ownerCommunityReject: d => ['POST', '/v1/owner/community/' + pid(d) + '/reject', { reason: d.reason }]
 };
+const PUBLIC = new Set(['communityList', 'communityGet', 'communityDownload']);
+function qs(o) { return Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v).slice(0, 60))).join('&'); }
+function pid(d) { const k = String(d && d.id || ''); if (!/^[0-9a-f]{12}$/.test(k)) throw E('fbDenied'); return k; }
 function key(d) { const k = String(d && d.key || ''); if (!/^[a-z]{1,20}$/.test(k)) throw E('fbDenied'); return k; }
 function id8(d) { const k = String(d && d.id || ''); if (!/^[0-9a-f]{8}$/.test(k)) throw E('fbDenied'); return k; }
 const CALLABLE = new Set(Object.keys(ROUTES));
@@ -70,15 +84,17 @@ class Backend {
   async call(name, data) {
     if (!this.configured) throw E('fbNotConfigured');
     if (!CALLABLE.has(name)) throw E('fbDenied');
-    const s = this.session; if (!s) throw E('fbSignedOut');
-    if (this.now() - s.at > 55 * 60 * 1000) { this._drop('fbSignedOut'); throw E('fbSignedOut'); }     // токен живёт час: просроченный не отправляем
+    const s = this.session; if (!s && !PUBLIC.has(name)) throw E('fbSignedOut');
+    if (s && this.now() - s.at > 55 * 60 * 1000) { this._drop('fbSignedOut'); throw E('fbSignedOut'); }     // токен живёт час: просроченный не отправляем
     const [method, path, body] = ROUTES[name](data || {});
-    const r = await this._req(method, path, body, s.token);
+    const r = await this._req(method, path, body, s ? s.token : undefined);
     if (r.ok) return r.data;
     const er = r.data.error;
-    if (r.status === 401) { this._drop('fbSignedOut'); throw E('fbSignedOut'); }
+    if (r.status === 401 && s) { this._drop('fbSignedOut'); throw E('fbSignedOut'); }
     if (r.status === 403) { if (this.session && this.session.owner) { this.session.owner = false; this._emit(); } throw E('fbDenied'); }
-    if (er === 'toomany') throw E('fbTooMany');
+    if (er === 'toomany' || er === 'toomanypending') throw E('fbTooMany');
+    if (er === 'noname') throw E('fbNoName');
+    if (er === 'notfound' || er === 'notpending') throw E('fbNotFound');
     if (r.status === 409) throw E('fbConflict');
     if (r.status === 429) throw E('fbRate');
     if (r.status === 400) throw E('fbInvalid', r.data.message || '');
