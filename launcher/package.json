@@ -1,7 +1,7 @@
 {
   "name": "sa-launcher",
   "productName": "SA Launcher",
-  "version": "2.4.0",
+  "version": "1.9.7",
   "description": "SA Launcher — лаунчер Minecraft со сборками, каталогом Modrinth, вход через Microsoft",
   "author": "Simeon Alyushev",
   "license": "UNLICENSED",
@@ -13,7 +13,7 @@
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
     "check": "node scripts/check.js",
-    "test": "node scripts/check.js && node scripts/test-packs.js && node scripts/test-bg.js && node scripts/test-boost.js && node scripts/test-auth.js && node scripts/test-ely.js && node scripts/test-bedrock.js && node scripts/test-alt.js && node scripts/test-compat.js && node scripts/test-smart.js && node scripts/test-resolver.js && node scripts/test-hotkeys.js && node scripts/test-servers.js && node scripts/test-worker.js && node scripts/test-backend.js && node scripts/test-testacc.js && node scripts/test-checker.js && node scripts/test-modmgr.js && node scripts/test-perf.js && node scripts/test-oldversions.js && node scripts/test-updates.js && node scripts/test-recovery.js && node scripts/test-weather.js && node scripts/test-community.js && node scripts/test-community-ui.js"
+    "test": "node scripts/test-all.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -90,5 +90,8 @@
   "discordClientId": "",
   "backend": {
     "url": ""
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }
