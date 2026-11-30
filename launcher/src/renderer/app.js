@@ -92,7 +92,7 @@ function applyTheme(o = {}) {
     } else { delete r.dataset.mode; ['--bg', '--card', '--card2', '--tx', '--mu'].forEach(p => r.style.removeProperty(p)); }
     applyBg();
   };
-  SAWeather.setMax(s.paneMax == null ? 14 : s.paneMax); SAWeather.setEvents(s.wxEvents !== false);
+  SAWeather.setMax(s.paneMax == null ? 14 : s.paneMax); SAWeather.setEvents(s.wxEvents !== false); SAWeather.setStyle(s.animalStyle);
   SAWeather.apply({ theme: s.theme, mode: wxMode(s), instant: !!o.instant, palette });
 }
 const setS = patch => { Object.assign(S.settings, patch); applyTheme(); api('settings:set', patch).catch(() => {}); };
@@ -426,6 +426,7 @@ function viewSettings() {
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
    <div class="setrow"><div class="grow">${esc(t('anims'))}</div><button class="sw ${s.anims !== false ? 'on' : ''}" data-tgl="anims"></button></div>
    <div class="setrow"><div class="grow">${esc(t('wxEv'))}<small>${esc(t('wxEvD'))}</small></div><button class="sw ${s.wxEvents !== false ? 'on' : ''}" data-tgf="wxEvents"></button></div>
+   <div class="setrow"><div class="grow">${esc(t('wxStyle'))}<small>${esc(t('wxStyleD'))}</small></div><select id="gws">${[['new', t('wxStyleNew')], ['old', t('wxStyleOld')], ['real', t('wxStyleReal')]].map(([k, n]) => `<option value="${k}" ${(s.animalStyle || 'new') === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
    <div class="setrow"><div class="grow">${esc(t('paneMax'))}<small>${esc(t('paneMaxD'))}</small></div><input type="range" id="gpm" min="0" max="20" step="1" value="${s.paneMax == null ? 14 : s.paneMax}"><b id="gpmv" style="width:28px;text-align:right">${s.paneMax == null ? 14 : s.paneMax}</b></div>
    <div class="setrow"><div class="grow">${esc(t('sortLib'))}</div><select id="gsort">${[['recent', t('sRecent')], ['name', t('sName')], ['playtime', t('sPlay')]].map(([k, n]) => `<option value="${k}" ${(s.sort || 'recent') === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
    <div class="setrow"><div class="grow">${esc(t('defLoader'))}</div><select id="gdl">${LOADERS.map(l => `<option value="${l}" ${(s.defLoader || 'fabric') === l ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></div>
@@ -441,6 +442,7 @@ function viewSettings() {
   $('#gmr').oninput = e => { $('#gm').textContent = e.target.value; }; $('#gmr').onchange = e => setS({ memory: +e.target.value });
   $('#gw').onchange = e => setS({ width: e.target.value.trim() }); $('#gh').onchange = e => setS({ height: e.target.value.trim() });
   $('#gus').oninput = e => { $('#gusv').textContent = e.target.value + '%'; }; $('#gus').onchange = e => setS({ uiScale: +e.target.value });
+  $('#gws').onchange = e => setS({ animalStyle: ['old', 'real'].includes(e.target.value) ? e.target.value : 'new' });
   $('#gpm').oninput = e => { const v = +e.target.value; $('#gpmv').textContent = v; S.settings.paneMax = v; SAWeather.setMax(v); api('settings:set', { paneMax: v }).catch(() => {}); }; $('#gbl').oninput = e => setS({ blur: +e.target.value }); $('#gsort').onchange = e => setS({ sort: e.target.value }); $('#gdl').onchange = e => setS({ defLoader: e.target.value });
   if ($('#gj')) { $('#gj').onchange = e => setS({ jvmArgs: e.target.value }); $('#gjp').onchange = e => setS({ javaPath: e.target.value.trim() }); }
   $('#accc').oninput = e => { setS({ accent: e.target.value }); const c = e.target.closest('.cust'); c.style.background = e.target.value; document.querySelectorAll('.swatch.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); renderRail(); };

@@ -110,14 +110,23 @@ const SAWeather = (() => {
     await ACC[theme].intro(c, accRoot); c.dispose(); acc.ctx = null;
   }
   let paneMax = 14;
+  // Стиль животных: 'new' — SAPane (pane.js), 'old' — SAPaneOld (pane-old.js + pixels.js), 'real' — SAPane с реалистичной фактурой (SAArt.setReal)
+  let paneStyle = 'new';
+  const PANES = () => paneStyle === 'old' ? SAPaneOld : SAPane;
   async function ambStart(theme, instant) {
-    amb.theme = theme; if (SAFx.MODES.includes(theme)) SAFx.start(theme, instant ? 0 : 700);
-    SAPane.start(theme, instant, paneMax);
+    amb.theme = theme; amb.stopping = false; amb.pane = PANES(); if (SAFx.MODES.includes(theme)) SAFx.start(theme, instant ? 0 : 700);
+    amb.pane.start(theme, instant, paneMax);
     if (!instant) { const c = makeCtx(interrupted ? 3 : 1); await c.wait(450); c.dispose(); }
   }
   async function ambStop() {
-    const fast = interrupted; SAFx.stop(fast ? 120 : 450);
-    await SAPane.stop(fast); amb.theme = null;
+    const fast = interrupted; SAFx.stop(fast ? 120 : 450); amb.stopping = true;
+    await (amb.pane || PANES()).stop(fast); amb.theme = null; amb.pane = null; amb.stopping = false;
+  }
+  // Переключение стиля на лету: новая панель стартует сразу, прежняя быстро гаснет
+  async function setStyle(st) {
+    st = st === 'old' ? 'old' : st === 'real' ? 'real' : 'new'; if (st === paneStyle) return; paneStyle = st; SAArt.setReal(st === 'real');
+    if (!amb.theme || amb.stopping || !amb.pane || amb.pane === PANES()) return;
+    const prev = amb.pane; amb.pane = PANES(); amb.pane.start(amb.theme, true, paneMax); await prev.stop(true);
   }
   // Статичное ночное небо в «Экономии ресурсов» (без мерцания и кошек)
   function fxStill(w) {
@@ -158,8 +167,8 @@ const SAWeather = (() => {
     addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(sync, 120); });
     document.addEventListener('visibilitychange', () => ctxs.forEach(c => document.hidden ? c.pause() : c.play()));
   }
-  const debug = () => ({ pumping, acc: acc.theme, amb: amb.theme, ctxs: ctxs.size, anims: [...ctxs].reduce((n, c) => n + c.size, 0), pane: SAPane.debug(), fx: SAFx.active, fxMode: SAFx.mode, accChildren: accRoot ? accRoot.children.length : 0 });
+  const debug = () => ({ pumping, acc: acc.theme, amb: amb.theme, ctxs: ctxs.size, anims: [...ctxs].reduce((n, c) => n + c.size, 0), pane: PANES().debug(), paneStyle, fx: SAFx.active, fxMode: SAFx.mode, accChildren: accRoot ? accRoot.children.length : 0 });
   const setEvents = on => SAPane.setEvents(on !== false);
-  const setMax = n => { paneMax = Math.max(0, Math.min(20, +n || 0)); SAPane.setMax(paneMax); };
-  return { apply, sync, debug, setMax, setEvents, reduced, KEY, get busy() { return pumping; } };
+  const setMax = n => { paneMax = Math.max(0, Math.min(20, +n || 0)); SAPane.setMax(paneMax); SAPaneOld.setMax(paneMax); };
+  return { apply, sync, debug, setMax, setEvents, setStyle, reduced, KEY, get busy() { return pumping; } };
 })();

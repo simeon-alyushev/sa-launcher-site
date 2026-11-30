@@ -18,7 +18,8 @@ const R = path.join(__dirname, '../src/renderer/');
 // ---- 2) статические проверки: нет пикселей, нет внешних картинок ----
 {
   const art = fs.readFileSync(R + 'art.js', 'utf8'), pane = fs.readFileSync(R + 'pane.js', 'utf8'), fx = fs.readFileSync(R + 'fx.js', 'utf8');
-  assert(!fs.existsSync(R + 'pixels.js'), 'пиксельные спрайты удалены');
+  // pixels.js теперь нужен только старому стилю животных (pane-old.js); новые модули (ниже) пиксельных спрайтов не используют
+  { const old = fs.readFileSync(R + 'pane-old.js', 'utf8'); assert(/PX\./.test(old) && /SAPaneOld/.test(old), 'pane-old.js — старый пиксельный стиль'); }
   for (const [n, t] of [['pane', pane], ['fx', fx], ['art', art]]) { assert(!/imageSmoothingEnabled = false/.test(t), n + ': сглаживание включено'); assert(!/PX\./.test(t), n + ': нет PX'); }
   assert(!/https?:\/\/(?!www\.w3\.org)/.test(art), 'art.js без внешних ссылок'); assert(!/new Image|\.png|\.jpe?g/i.test(art), 'art.js: ничего не загружает');
   assert(/pointer-events:none/.test(fs.readFileSync(R + 'weather.css', 'utf8')), 'слой погоды не перехватывает мышь');
