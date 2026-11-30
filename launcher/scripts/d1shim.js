@@ -10,5 +10,5 @@ module.exports = function makeD1(schemaSql) {
     run: async () => { const r = db.prepare(sql).run(...args); return { meta: { changes: Number(r.changes) } }; },
     _run: () => db.prepare(sql).run(...args)
   });
-  return { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { const out = list.map(s => ({ meta: { changes: Number(s._run().changes) } })); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } }, _db: db, dump: () => ['users', 'revoked', 'audit', 'config', 'config_history', 'test_accounts', 'ratelimit'].map(t => JSON.stringify(db.prepare('SELECT * FROM ' + t).all())).join('\n') };
+  return { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { const out = list.map(s => ({ meta: { changes: Number(s._run().changes) } })); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } }, _db: db, dump: () => ['users', 'revoked', 'audit', 'config', 'config_history', 'test_accounts', 'ratelimit', 'community_packs', 'community_reports'].map(t => JSON.stringify(db.prepare('SELECT * FROM ' + t).all())).join('\n') };
 };

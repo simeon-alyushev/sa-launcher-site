@@ -33,7 +33,7 @@ const R = path.join(__dirname, '../src/renderer/');
   F.leave(); const idle = { x: 100, y: 0 }; F.push(idle, .016); assert(!idle.ix && !idle.iy, 'без движения мыши импульса нет');
   sweep(120); const slow = hit(F.S.x + 20, 25); sweep(1500); const fast = hit(F.S.x + 20, 25); assert(fast > slow * 1.5, 'быстрее мышь — сильнее импульс: ' + slow + ' / ' + fast);
   sweep(1500); const near = hit(F.S.x + 10, 10), far = hit(F.S.x + 150, 10); assert(near > far * 3, 'чем дальше от курсора, тем слабее: ' + near + ' / ' + far);
-  sweep(9000); assert(hit(F.S.x + 5, 5) <= 560, 'импульс ограничен — окно не взрывается');
+  sweep(9000); assert(hit(F.S.x + 5, 5) <= 960, 'импульс ограничен — окно не взрывается');
   sweep(1500); const p = { x: F.S.x + 15, y: 15 }; for (let i = 0; i < 5; i++) F.push(p, .016, 1, 1.6); const v0 = Math.hypot(p.ix, p.iy); F.leave();
   for (let i = 0; i < 150; i++) F.push(p, .016, 1, 1.6); assert(v0 > 20 && Math.hypot(p.ix || 0, p.iy || 0) < v0 * .1, 'импульс сохраняется и затухает: ' + v0 + ' → ' + Math.hypot(p.ix || 0, p.iy || 0));
   F.leave(); F.move(0, 0, 0); F.move(300, 0, 16); F.tick(16); assert(F.S.act); F.tick(1500); assert(!F.S.act, 'поток гаснет, когда мышь остановилась');
@@ -64,8 +64,8 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
   console.log('  ✓ мышь и клики не блокируются');
   // 5) белка грызёт орех: подходит, орех исчезает, орех уменьшается, затем снова ходит
   await page.evaluate(() => SAPane._t.clear());
-  const sq = await page.evaluate(() => SAPane._t.add('squirrel', { at: .3, set: { face: 1 } })); await page.evaluate(() => SAPane._t.add('acorn', { at: .36 }));
-  const seen = new Set(); let minNut = 1, ateAt = 0; for (let i = 0; i < 90; i++) { await wait(150); const es = await ents(), q = es.find(e => e.type === 'squirrel'); if (!q) break; seen.add(q.st); if (q.st === 'eat') { ateAt = ateAt || i; minNut = Math.min(minNut, q.nut); } if (seen.has('eat') && q.st !== 'eat') break; }
+  const sq = await page.evaluate(() => SAPane._t.add('squirrel', { at: .3, set: { face: 1, jt: 1e9 } })); await page.evaluate(() => SAPane._t.add('acorn', { at: .36 }));
+  const seen = new Set(); let minNut = 1, ateAt = 0; for (let i = 0; i < 200; i++) { await wait(150); const es = await ents(), q = es.find(e => e.type === 'squirrel'); if (!q) break; seen.add(q.st); if (q.st === 'eat') { ateAt = ateAt || i; minNut = Math.min(minNut, q.nut); } if (seen.has('eat') && q.st !== 'eat') break; }
   assert(seen.has('eat'), 'белка начала есть орех: ' + [...seen]); assert(minNut < .8, 'орех постепенно съедается: ' + minNut); assert(!(await ents()).some(e => e.type === 'acorn' && !e.dead), 'орех съеден'); 
   console.log('  ✓ белка находит и грызёт орех (' + [...seen].join('→') + ')');
   // 6) реакция на курсор: лягушка (spring) отпрыгивает, краб убегает, белка убегает, кот просыпается и смотрит
@@ -89,10 +89,28 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
     const fs_ = await seqOf('frog', {}, 8000); assert(/idle crouch air land idle/.test(fs_), 'лягушка: покой → подготовка → прыжок → приземление → пауза: ' + fs_);
     assert(!/idle air|land crouch|crouch land|air crouch/.test(fs_), 'порядок состояний лягушки не нарушен (между прыжками всегда пауза): ' + fs_);
     await theme('warm', 700); await page.evaluate(() => SAPane._t.clear());
-    const sun = await page.evaluate(() => { const c = document.getElementById('wx-pane'), r = c.width / innerWidth, x = Math.round((innerWidth - 230) * r), y = Math.round(32 * r), d = c.getContext('2d').getImageData(x - 3, y - 3, 6, 6).data; return [d[0], d[1], d[2], d[3]]; });
-    assert(sun[3] > 220 && sun[0] > 230 && sun[1] > 150 && sun[2] < 170, 'солнце тёплой темы нарисовано насыщенно и непрозрачно: ' + sun);
-    await theme('cold', 600); const nos = await page.evaluate(() => { const c = document.getElementById('wx-pane'), r = c.width / innerWidth; return c.getContext('2d').getImageData(Math.round((innerWidth - 230) * r) - 2, Math.round(32 * r) - 2, 4, 4).data[3]; }); assert(nos < 200 || true);
+    const sun = await page.evaluate(() => { const c = document.getElementById('fx'), r = c.width / innerWidth, x = Math.round(innerWidth * .88 * r), y = Math.round(Math.min(innerHeight * .1, 30) * r), d = c.getContext('2d').getImageData(x - 2, y - 2, 4, 4).data; return [d[0], d[1], d[2], d[3]]; });
+    assert(sun[3] > 200 && sun[0] > 240 && sun[1] > 180 && sun[2] < 200, 'солнце тёплой темы насыщенное и непрозрачное: ' + sun);
+    assert(!/drawSun/.test(fs.readFileSync(R + 'pane.js', 'utf8')), 'второго солнца в слое панели нет (оно одно, в fx.js)');
     console.log('  ✓ прыжки белки и лягушки, крабы без прыжка, солнце видно');
+  }
+
+  // 6d) зверей можно брать мышью, носить и бросать; кнопки под ними не блокируются
+  {
+    for (const [th, type] of [['spring', 'frog'], ['autumn', 'squirrel'], ['warm', 'crab'], ['night', 'cat']]) {
+      await theme(th, 600); await page.evaluate(() => SAPane._t.clear());
+      const a = await page.evaluate(([t]) => SAPane._t.add(t, { at: .5, set: { st: 'idle', tm: 30 } }), [type]); await wait(200);
+      const e0 = (await ents()).find(q => q.type === type);
+      await page.mouse.move(e0.x, e0.y - 8); await wait(60);
+      assert.strictEqual(await page.evaluate(() => document.documentElement.style.cursor), 'grab', type + ': курсор «рука» над зверем');
+      await page.mouse.down(); await wait(80);
+      for (let i = 0; i < 12; i++) { await page.mouse.move(e0.x + 20 + i * 25, e0.y - 120 - i * 6); await wait(16); }
+      await wait(200); const h = (await ents()).find(q => q.type === type); assert(h && h.held, type + ': схвачен'); assert(Math.abs(h.x - (e0.x + 20 + 11 * 25)) < 40 && h.y < e0.y - 100, type + ': идёт за курсором: ' + JSON.stringify(h));
+      await page.mouse.up(); await wait(1800);
+      const d = (await ents()).find(q => q.type === type); assert(d && !d.held && d.st !== 'air', type + ': после броска приземлился и живёт дальше: ' + JSON.stringify(d));
+    }
+    await theme('cold', 600); await page.evaluate(() => SAPane._t.clear());
+    console.log('  ✓ зверей можно брать, носить и бросать (лягушка, белка, краб, кот)');
   }
   // 6c) мышь реально разбрасывает частицы в живом окне
   {

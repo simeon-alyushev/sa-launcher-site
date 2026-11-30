@@ -139,6 +139,8 @@ const handlers = {
   'loader:versions': ({ loader, mc: v }) => L.loaderVersions(loader, v),
 
   'inst:list': () => inst.list(),
+  'community:export': id => inst.communityExport(String(id)),
+  'community:resolve': ({ items }) => inst.communityResolve(items),
   'wizard:plan': ({ mc: v, loader, items }) => inst.planContent(String(v), String(loader), items),
   'wizard:create': o => inst.createFromPlan({ name: String(o.name || '').trim().slice(0, 80) || 'SA Build', mc: String(o.mc), loader: String(o.loader), loaderVersion: String(o.loaderVersion || ''), items: o.items }),
   'inst:create': async o => { const i = inst.create(o); inst.prepare(i.id).catch(e => emit('error', { id: i.id, message: e.message })); return i; },

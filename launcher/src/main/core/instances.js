@@ -934,6 +934,27 @@ class Instances {
     this.write(i); return { added, left: manual.length, instance: i };
   }
   // ---- мастер создания сборки SA: план (что поставить и что нужно для работы) и создание по плану ----
+  // ---- SA Community: сборка = список ссылок Modrinth (тип, slug, имя). Файлы мы не публикуем и не качаем с чужих адресов ----
+  communityExport(id) {
+    const i = this.read(id), meta = this.meta(id), items = [], seen = new Set(); let other = 0;
+    for (const [k, m] of Object.entries(meta || {})) {
+      const type = k.split('/')[0];
+      if (!['mod', 'resourcepack', 'shader'].includes(type) || !m) continue;
+      if (!m.slug || !/^[a-z0-9][a-z0-9_\-]{1,63}$/i.test(String(m.slug)) || String(m.project_id || '').startsWith('cf:')) { other++; continue; }   // файлы не из Modrinth в каталог не попадают
+      const key = type + ':' + String(m.slug).toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+      items.push({ type, slug: String(m.slug).toLowerCase(), name: String(m.title || m.slug).slice(0, 60) });
+    }
+    return { name: i.name, mcVersion: i.mc, loader: i.loader || 'vanilla', items: items.slice(0, 60), skipped: other + Math.max(0, items.length - 60) };
+  }
+  // Сопоставляет slug → id проекта Modrinth и проверяет тип (мод остаётся модом): данным из сети и интерфейса не доверяем
+  async communityResolve(items) {
+    const out = [], missing = [];
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 60)) {
+      const slug = String(it && it.slug || '').toLowerCase(), type = it && it.type; if (!/^[a-z0-9][a-z0-9_\-]{1,63}$/.test(slug) || !['mod', 'resourcepack', 'shader'].includes(type)) { missing.push(String(it && it.name || slug)); continue; }
+      try { const p = await MR.project(slug); if (p.project_type !== type) throw new Error('type'); out.push({ project: p.id, type, name: String(p.title || it.name || slug).slice(0, 100) }); } catch (_) { missing.push(String(it.name || slug).slice(0, 60)); }
+    }
+    return { items: out, missing };
+  }
   async planContent(mc, loader, items) {
     const ml = modLoaders(loader), out = new Map(), ID = /^[A-Za-z0-9]{8}$/;
     const add = async (pid, by, depth) => {

@@ -11,7 +11,7 @@
  */
 const SAField = (() => {
   const S = { x: -1e4, y: -1e4, vx: 0, vy: 0, sp: 0, t: 0, on: false, act: false, R: 0, ux: 0, uy: 0 };
-  const MAX_I = 520, THRESH = 35;
+  const MAX_I = 900, THRESH = 22;
   function move(x, y, tms) {                                   // событие мыши (tms — миллисекунды)
     if (S.on && tms > S.t) {
       const dt = Math.max(.004, (tms - S.t) / 1000), k = Math.min(1, dt * 16);
@@ -25,7 +25,7 @@ const SAField = (() => {
     if (!S.on) { S.act = false; S.sp = 0; return; }
     const idle = Math.max(0, (tms - S.t) / 1000 - .04), raw = Math.hypot(S.vx, S.vy), f = Math.exp(-idle * 10);
     S.sp = raw * f; S.act = S.sp > THRESH;
-    if (S.act) { S.R = 60 + Math.min(120, S.sp * .1); S.ux = S.vx / raw; S.uy = S.vy / raw; }
+    if (S.act) { S.R = 85 + Math.min(150, S.sp * .12); S.ux = S.vx / raw; S.uy = S.vy / raw; }
   }
   // Применить поле к частице p и продвинуть её собственный импульс. Возвращает величину полученного в этом кадре толчка (px/с).
   function push(p, dt, gain = 1, drag = 1.6, spin = 0) {
@@ -35,8 +35,8 @@ const SAField = (() => {
       if (dx < R && dx > -R && dy < R && dy > -R) {
         const d2 = dx * dx + dy * dy;
         if (d2 < R * R) {
-          const d = Math.sqrt(d2) || 1, f = 1 - d / R, k = f * f * (S.sp / (S.sp + 500)) * gain * 2800 * dt;
-          let ix = (p.ix || 0) + (S.ux * .62 + dx / d * .55) * k, iy = (p.iy || 0) + (S.uy * .62 + dy / d * .55) * k;
+          const d = Math.sqrt(d2) || 1, f = 1 - d / R, k = f * f * (S.sp / (S.sp + 300)) * gain * 6200 * dt;
+          let ix = (p.ix || 0) + (S.ux * .7 + dx / d * .62) * k, iy = (p.iy || 0) + (S.uy * .62 + dy / d * .55) * k;
           const m = Math.hypot(ix, iy); if (m > MAX_I) { ix *= MAX_I / m; iy *= MAX_I / m; }
           p.ix = ix; p.iy = iy; hit = k / dt;
           if (spin) p.rv = Math.max(-9, Math.min(9, (p.rv || 0) + (dx >= 0 ? 1 : -1) * f * S.sp * spin * dt * .02));   // лист закручивает

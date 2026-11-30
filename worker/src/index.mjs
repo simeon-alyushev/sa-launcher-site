@@ -1,6 +1,7 @@
 // SA Backend: Cloudflare Worker + D1. Маршруты — см. worker/README.md. Все изменения делает только владелец (проверяется на каждый запрос).
 import { normUuid, ownerUuidFrom, verifyMinecraft, AuthError, signToken, verifyToken, auditEntry, scrub, CONFIG_SCHEMAS, ValidationError,
-  genCode, normCode, validCode, sha256hex, validNick, TEST_TTL_MS, TEST_MAX_ACTIVE } from './core.mjs';
+  genCode, normCode, validCode, sha256hex, validNick, TEST_TTL_MS, TEST_MAX_ACTIVE,
+  validatePack, validReason, validPackId, PACK_MAX_PENDING, PACK_MAX_TOTAL, REPORTS_TO_HIDE } from './core.mjs';
 
 const MAX_BODY = 32 * 1024;
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
@@ -33,7 +34,7 @@ async function session(req, env, now) {
   const p = await verifyToken(env.SESSION_SECRET, m[1], now); if (!p) throw new HttpError(401, 'unauthenticated');
   const rv = await env.DB.prepare('SELECT valid_after FROM revoked WHERE uuid = ?1').bind(p.sub).first();
   if (rv && p.iat * 1000 < rv.valid_after) throw new HttpError(401, 'revoked');               // выход из аккаунта отзывает все ранее выданные токены
-  return { uuid: p.sub };
+  return { uuid: p.sub, name: p.n || '' };
 }
 async function owner(req, env, now) {
   const s = await session(req, env, now), o = ownerUuidFrom(env.OWNER_UUID);
@@ -57,7 +58,7 @@ async function login(req, env, deps, now) {
   // данные о пользователе — только с его согласия; для входа они не нужны
   if (b.consent === true) await env.DB.prepare(`INSERT INTO users(uuid, name, first_seen, last_seen, version) VALUES(?1, ?2, ?3, ?3, ?4) ON CONFLICT(uuid) DO UPDATE SET name = ?2, last_seen = ?3, version = ?4`).bind(prof.uuid, prof.name, now, String(b.version || '').slice(0, 20)).run();
   if (isOwner) await audit(env, prof.uuid, 'owner.login', prof.uuid, {}, now);
-  return json(200, { ok: true, token: await signToken(env.SESSION_SECRET, { uuid: prof.uuid, owner: isOwner }, now), owner: isOwner, uid: 'mc-' + prof.uuid });
+  return json(200, { ok: true, token: await signToken(env.SESSION_SECRET, { uuid: prof.uuid, owner: isOwner, name: prof.name }, now), owner: isOwner, uid: 'mc-' + prof.uuid });
 }
 async function logout(req, env, now) {
   const s = await session(req, env, now);
@@ -159,6 +160,85 @@ async function ownerAudit(req, env, url, now) {
   return json(200, { ok: true, entries: rows.map(r => { let d = {}; try { d = JSON.parse(r.details); } catch (_) {} return { at: r.at, actor: r.actor, action: r.action, target: r.target, details: scrub(d) }; }) });
 }
 
+// ---- SA Community ----
+const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
+const packOut = (r, full) => { const o = { id: r.id, title: r.title, desc: r.descr, mcVersion: r.mc_version, loader: r.loader, author: r.author_name, downloads: r.downloads, status: r.status, createdAt: r.created_at };
+  if (full) { try { o.items = JSON.parse(r.items); } catch (_) { o.items = []; } o.itemCount = o.items.length; } else { try { o.itemCount = JSON.parse(r.items).length; } catch (_) { o.itemCount = 0; } }
+  if (r.reject_reason) o.rejectReason = r.reject_reason; return o; };
+async function optSession(req, env, now) { if (!req.headers.get('authorization')) return null; try { return await session(req, env, now); } catch (_) { return null; } }
+async function packList(req, env, url, now) {
+  const q = String(url.searchParams.get('q') || '').slice(0, 40).replace(/[%_\\]/g, ' ').trim(), sort = url.searchParams.get('sort') === 'popular' ? 'downloads DESC, created_at DESC' : 'created_at DESC';
+  const ver = String(url.searchParams.get('version') || ''), loader = String(url.searchParams.get('loader') || ''), page = Math.max(0, Math.min(500, parseInt(url.searchParams.get('page')) || 0)), PS = 20;
+  const where = ["status = 'approved'"], args = [];
+  if (q) { where.push("search LIKE ? ESCAPE '\\'"); args.push('%' + q.toLowerCase() + '%'); }
+  if (/^\d{1,2}\.\d{1,2}(\.\d{1,2})?$/.test(ver)) { where.push('mc_version = ?'); args.push(ver); }
+  if (['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'].includes(loader)) { where.push('loader = ?'); args.push(loader); }
+  const rows = (await env.DB.prepare(`SELECT * FROM community_packs WHERE ${where.join(' AND ')} ORDER BY ${sort} LIMIT ${PS + 1} OFFSET ${page * PS}`).bind(...args).all()).results || [];
+  return json(200, { ok: true, packs: rows.slice(0, PS).map(r => packOut(r)), more: rows.length > PS, page }, { 'Cache-Control': 'public, max-age=30' });
+}
+async function packGet(req, env, id, now) {
+  const r = await env.DB.prepare('SELECT * FROM community_packs WHERE id = ?1').bind(id).first(); if (!r) throw new HttpError(404, 'notfound');
+  if (r.status !== 'approved') { const s = await optSession(req, env, now), o = ownerUuidFrom(env.OWNER_UUID); if (!s || (s.uuid !== r.author && !(o && s.uuid === o))) throw new HttpError(404, 'notfound'); }   // чужие непроверенные сборки не видны
+  return json(200, { ok: true, pack: packOut(r, true) }, r.status === 'approved' ? { 'Cache-Control': 'public, max-age=30' } : {});
+}
+async function packMine(req, env, now) {
+  const s = await session(req, env, now), rows = (await env.DB.prepare('SELECT * FROM community_packs WHERE author = ?1 ORDER BY created_at DESC LIMIT 50').bind(s.uuid).all()).results || [];
+  return json(200, { ok: true, packs: rows.map(r => packOut(r)) });
+}
+async function packCreate(req, env, now) {
+  const s = await session(req, env, now); if (!s.name) throw new HttpError(403, 'noname');                  // имя автора берётся из подтверждённого Mojang-профиля; офлайн/Ely без него не публикуют
+  if (!(await rateHit(env, 'cpub:' + s.uuid, 5, 3600e3, now))) throw new HttpError(429, 'ratelimit');
+  const v = validatePack(await readBody(req));
+  const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'pending') AS p FROM community_packs WHERE author = ?1").bind(s.uuid).first();
+  if ((c.p || 0) >= PACK_MAX_PENDING) throw new HttpError(409, 'toomanypending'); if (c.n >= PACK_MAX_TOTAL) throw new HttpError(409, 'toomany');
+  const id = newId();
+  await env.DB.prepare("INSERT INTO community_packs(id, author, author_name, title, search, descr, mc_version, loader, items, status, created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?10, ?5, ?6, ?7, ?8, 'pending', ?9, ?9)").bind(id, s.uuid, s.name, v.title, v.desc, v.mcVersion, v.loader, JSON.stringify(v.items), now, (v.title + ' ' + s.name).toLowerCase()).run();
+  return json(200, { ok: true, id, status: 'pending' });                                                  // в списке появится только после одобрения владельцем
+}
+async function packDownload(req, env, id, now) {
+  if (!validPackId(id)) throw new HttpError(400, 'badrequest');
+  if (!(await rateHit(env, 'cdl:' + ipOf(req) + ':' + id, 1, 86400e3, now))) return json(200, { ok: true, counted: false });   // один счётчик на IP и сборку в сутки
+  const r = await env.DB.prepare("UPDATE community_packs SET downloads = downloads + 1 WHERE id = ?1 AND status = 'approved'").bind(id).run();
+  return json(200, { ok: true, counted: !!(r.meta && r.meta.changes) });
+}
+async function packReport(req, env, id, now) {
+  const s = await session(req, env, now); if (!validPackId(id)) throw new HttpError(400, 'badrequest');
+  if (!(await rateHit(env, 'crep:' + s.uuid, 10, 3600e3, now))) throw new HttpError(429, 'ratelimit');
+  const b = await readBody(req); if (!validReason(b.reason)) throw new HttpError(400, 'badreason');
+  const r = await env.DB.prepare('SELECT author, status FROM community_packs WHERE id = ?1').bind(id).first(); if (!r || r.status !== 'approved') throw new HttpError(404, 'notfound');
+  if (r.author === s.uuid) throw new HttpError(400, 'own');
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO community_reports(pack_id, reporter, reason, at) VALUES(?1, ?2, ?3, ?4)').bind(id, s.uuid, b.reason, now).run();
+  if (!(ins.meta && ins.meta.changes)) return json(200, { ok: true, duplicate: true });                    // от одного игрока жалоба учитывается один раз
+  const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM community_reports WHERE pack_id = ?1').bind(id).first()).n;
+  await env.DB.prepare('UPDATE community_packs SET reports = ?2 WHERE id = ?1').bind(id, n).run();
+  let hidden = false;
+  if (n >= REPORTS_TO_HIDE) { await env.DB.prepare("UPDATE community_packs SET status = 'pending', updated_at = ?2 WHERE id = ?1 AND status = 'approved'").bind(id, now).run(); hidden = true; await audit(env, 'system', 'community.autohide', id, { reports: n }, now); }
+  return json(200, { ok: true, hidden });
+}
+async function packDelete(req, env, id, now) {
+  const s = await session(req, env, now); if (!validPackId(id)) throw new HttpError(400, 'badrequest');
+  const r = await env.DB.prepare('SELECT author FROM community_packs WHERE id = ?1').bind(id).first(); if (!r) throw new HttpError(404, 'notfound');
+  const o = ownerUuidFrom(env.OWNER_UUID), isOwner = !!o && s.uuid === o;
+  if (r.author !== s.uuid && !isOwner) throw new HttpError(403, 'denied');
+  await env.DB.batch([env.DB.prepare('DELETE FROM community_reports WHERE pack_id = ?1').bind(id), env.DB.prepare('DELETE FROM community_packs WHERE id = ?1').bind(id)]);
+  if (isOwner && r.author !== s.uuid) await audit(env, s.uuid, 'community.remove', id, { author: r.author }, now);
+  return json(200, { ok: true });
+}
+async function ownerQueue(req, env, now) {
+  await owner(req, env, now);
+  const rows = (await env.DB.prepare("SELECT * FROM community_packs WHERE status = 'pending' ORDER BY reports DESC, created_at ASC LIMIT 50").all()).results || [];
+  return json(200, { ok: true, packs: rows.map(r => ({ ...packOut(r, true), reports: r.reports })) });
+}
+async function ownerDecide(req, env, id, approve, now) {
+  const s = await owner(req, env, now); if (!validPackId(id)) throw new HttpError(400, 'badrequest');
+  const b = approve ? {} : await readBody(req), why = String(b.reason || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120);
+  const r = await env.DB.prepare("UPDATE community_packs SET status = ?2, reject_reason = ?3, reports = 0, updated_at = ?4 WHERE id = ?1 AND status = 'pending'").bind(id, approve ? 'approved' : 'rejected', approve ? '' : why, now).run();
+  if (!(r.meta && r.meta.changes)) throw new HttpError(404, 'notpending');
+  await env.DB.prepare('DELETE FROM community_reports WHERE pack_id = ?1').bind(id).run();
+  await audit(env, s.uuid, approve ? 'community.approve' : 'community.reject', id, approve ? {} : { reason: why }, now);
+  return json(200, { ok: true, status: approve ? 'approved' : 'rejected' });
+}
+
 export async function handle(req, env, deps = {}) {
   const now = deps.now ? deps.now() : Date.now(); deps = { fetch: deps.fetch || globalThis.fetch };
   try {
@@ -177,6 +257,14 @@ export async function handle(req, env, deps = {}) {
     if (m === 'GET' && p === '/v1/owner/testaccounts') return await testList(req, env, now);
     if (m === 'POST' && p === '/v1/owner/testaccounts') return await testCreate(req, env, now);
     if ((g = /^\/v1\/owner\/testaccounts\/([0-9a-f]{8})$/.exec(p)) && m === 'DELETE') return await testDelete(req, env, g[1], now);
+    if (m === 'GET' && p === '/v1/community/packs') return await packList(req, env, url, now);
+    if (m === 'POST' && p === '/v1/community/packs') return await packCreate(req, env, now);
+    if (m === 'GET' && p === '/v1/community/mine') return await packMine(req, env, now);
+    if ((g = /^\/v1\/community\/packs\/([0-9a-f]{12})$/.exec(p))) { if (m === 'GET') return await packGet(req, env, g[1], now); if (m === 'DELETE') return await packDelete(req, env, g[1], now); }
+    if ((g = /^\/v1\/community\/packs\/([0-9a-f]{12})\/download$/.exec(p)) && m === 'POST') return await packDownload(req, env, g[1], now);
+    if ((g = /^\/v1\/community\/packs\/([0-9a-f]{12})\/report$/.exec(p)) && m === 'POST') return await packReport(req, env, g[1], now);
+    if (m === 'GET' && p === '/v1/owner/community/queue') return await ownerQueue(req, env, now);
+    if ((g = /^\/v1\/owner\/community\/([0-9a-f]{12})\/(approve|reject)$/.exec(p)) && m === 'POST') return await ownerDecide(req, env, g[1], g[2] === 'approve', now);
     throw new HttpError(404, 'notfound');
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { ok: false, error: e.code });

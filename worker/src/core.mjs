@@ -34,8 +34,8 @@ const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += Stri
 const unb64u = s => { const t = String(s).replace(/-/g, '+').replace(/_/g, '/'), bin = atob(t + '='.repeat((4 - t.length % 4) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
 const hmacKey = (secret, usage) => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, usage);
 export const SESSION_MS = 3600e3;
-export async function signToken(secret, { uuid, owner }, now) {
-  const p = b64u(enc.encode(JSON.stringify({ v: 1, sub: normUuid(uuid), owner: !!owner, iat: Math.floor(now / 1000), exp: Math.floor((now + SESSION_MS) / 1000) })));
+export async function signToken(secret, { uuid, owner, name }, now) {
+  const p = b64u(enc.encode(JSON.stringify({ v: 1, sub: normUuid(uuid), n: /^[A-Za-z0-9_]{1,16}$/.test(String(name || '')) ? String(name) : '', owner: !!owner, iat: Math.floor(now / 1000), exp: Math.floor((now + SESSION_MS) / 1000) })));
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret, ['sign']), enc.encode(p));
   return p + '.' + b64u(sig);
 }
@@ -103,3 +103,34 @@ export const validCode = s => /^[A-HJ-NP-Z2-9]{12}$/.test(normCode(s));
 export async function sha256hex(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 export const validNick = s => /^[A-Za-z0-9_]{3,16}$/.test(String(s || ''));
 export const TEST_TTL_MS = 4 * 3600e3, TEST_MAX_ACTIVE = 10;
+
+
+// ---- SA Community: сборки игроков. Хранится только СПИСОК ссылок на Modrinth {type, slug, name}: ни файлов, ни внешних адресов ----
+export const PACK_TYPES = ['mod', 'resourcepack', 'shader'], PACK_LOADERS = ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'], REPORT_REASONS = ['spam', 'inappropriate', 'broken', 'other'];
+export const PACK_MAX_ITEMS = 60, PACK_MAX_PENDING = 5, PACK_MAX_TOTAL = 20, REPORTS_TO_HIDE = 3;
+const LINKISH = /(https?:|ftp:|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|ru|io|gg|me|ly|to|xyz|su|ua|pl|de|tk|cc)\b)/i;
+const text = (v, min, max, what, links = true) => {
+  const s = clean(v, max + 1).replace(/\s+/g, ' ');
+  if (s.length < min || s.length > max) throw new ValidationError(what + ': длина ' + min + '…' + max);
+  if (links && LINKISH.test(s)) throw new ValidationError(what + ': ссылки в тексте запрещены');
+  return s;
+};
+export function validatePack(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new ValidationError('сборка: ожидается объект');
+  const title = text(b.title, 3, 48, 'название'), descr = b.desc == null || b.desc === '' ? '' : text(b.desc, 0, 300, 'описание');
+  const ver = String(b.mcVersion || ''); if (!/^\d{1,2}\.\d{1,2}(\.\d{1,2})?$/.test(ver)) throw new ValidationError('версия Minecraft указана неверно');
+  if (!PACK_LOADERS.includes(b.loader)) throw new ValidationError('загрузчик: ' + PACK_LOADERS.join(' | '));
+  if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > PACK_MAX_ITEMS) throw new ValidationError('состав: 1…' + PACK_MAX_ITEMS + ' элементов');
+  const seen = new Set(), items = [];
+  for (const it of b.items) {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) throw new ValidationError('состав: неверный элемент');
+    if (!PACK_TYPES.includes(it.type)) throw new ValidationError('состав: тип mod | resourcepack | shader');
+    const slug = String(it.slug || '').toLowerCase(); if (!/^[a-z0-9][a-z0-9_\-]{1,63}$/.test(slug)) throw new ValidationError('состав: неверный slug Modrinth');
+    const key = it.type + ':' + slug; if (seen.has(key)) continue; seen.add(key);
+    items.push({ type: it.type, slug, name: text(it.name, 1, 60, 'имя элемента', false) });
+  }
+  if (b.loader === 'vanilla' && items.some(i => i.type === 'mod')) throw new ValidationError('vanilla не может содержать моды');
+  return { title, desc: descr, mcVersion: ver, loader: b.loader, items };
+}
+export const validReason = r => REPORT_REASONS.includes(r);
+export const validPackId = s => /^[0-9a-f]{12}$/.test(String(s || ''));

@@ -121,7 +121,7 @@ const SAPane = (() => {
       else if (q.t === 'ring') { q.life -= dt; if (q.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); } continue; }
       else if (q.t === 'splash') { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; if (q.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); } continue; }
       else { q.x += q.vx * dt; q.vy += (q.t === 'drip' ? 700 : q.t === 'rill' ? 220 : G) * dt; if (q.t === 'rill' && q.vy > 120) q.vy = 120; q.y += q.vy * dt; if (q.fade != null) { q.fade -= dt; if (q.fade <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); continue; } } }
-      if (q.t === 'flake') SAField.push(q, dt, 1, 1.7);                                   // курсор раздвигает снег: лёгкая частица долго несёт импульс
+      if (q.t === 'flake') SAField.push(q, dt, 1.5, 1.2);                                   // курсор раздвигает снег: лёгкая частица долго несёт импульс
       else if (q.t === 'leaf') SAField.push(q, dt, 1.5, 1.1, 1);                          // лист ещё и закручивается
       else if (q.t === 'drop') { if (SAField.push(q, dt, .5, 5.5) > 260 && parts.length < lim && Math.random() < .08) parts.push({ t: 'splash', x: q.x, y: q.y, vx: (q.ix || 0) * .3 + rnd(-20, 20), vy: rnd(-60, -10), life: .22, s: 1 }); }
       else if (q.t === 'grain') SAField.push(q, dt, .9, 1.5);
@@ -179,7 +179,7 @@ const SAPane = (() => {
     const hy = e.y - (e.type === 'frog' ? 7 : 14), dx = mouse.x - e.x, dy = mouse.y - hy, d = Math.hypot(dx, dy), now = performance.now(), live = mouse.on && now - mouse.t < 4000, moved = mouse.on && now - mouse.t < 700;
     const tx = live && d < 300 ? clamp(dx / 110, -1, 1) * e.face : 0, ty = live && d < 300 ? clamp(dy / 70, -1, 1) : 0, k = Math.min(1, dt * 7);
     e.look.x += (tx - e.look.x) * k; e.look.y += (ty - e.look.y) * k;
-    e.react -= dt; if (!live || e.react > 0 || e.st === 'air' || e.st === 'climb' || e.st === 'gone' || !e.surf) return;
+    e.react -= dt; if (e.held) return; if (!live || e.react > 0 || e.st === 'air' || e.st === 'climb' || e.st === 'gone' || !e.surf) return;
     const near = Math.abs(dy) < 70;
     if (e.type === 'cat') {
       if (e.st === 'sleep') { e.wake = (d < 80 && moved) ? (e.wake || 0) + dt : 0; if (e.wake > 1.1) { e.wake = 0; e.st = 'sit'; e.tm = rnd(2, 4); e.ft = 0; } return; }
@@ -200,14 +200,14 @@ const SAPane = (() => {
       const a = s.acc; if (!a || M.x < s.l || M.x > s.r) continue; const i = clamp(((M.x - s.l) / CELL) | 0, 0, a.n - 1), gy = s.t - a.h[i] * CELL;
       if (M.y < gy - 30 || M.y > gy + 12) continue;
       let have = 0; for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < a.n) have += a.h[j]; } if (!have) continue;
-      const n = Math.min(5, 1 + (sp / 260) | 0);
+      const n = Math.min(9, 2 + (sp / 170) | 0);
       if (theme === 'spring') {
         parts.push({ t: 'ring', x: M.x, y: gy - 1, life: .55, tot: .55, big: 1 + Math.min(1.4, sp / 900) });
         for (let q = 0; q < n; q++) parts.push({ t: 'splash', x: M.x + rnd(-6, 6), y: gy - 2, vx: M.vx * .12 + rnd(-30, 30), vy: -rnd(60, 130) - sp * .05, life: .34, s: 1 });
       } else {
         for (let k = -2; k <= 2; k++) { const j = i + k; if (j >= 0 && j < a.n && a.h[j] > 0 && Math.random() < .5) a.h[j]--; }   // кусочек покрова убран
         for (let q = 0; q < n; q++) {
-          const x = M.x + rnd(-8, 8), y = gy - 2, vx = M.vx * .22 + rnd(-45, 45), vy = -rnd(50, 130) - sp * .04;
+          const x = M.x + rnd(-8, 8), y = gy - 2, vx = M.vx * .4 + rnd(-70, 70), vy = -rnd(70, 170) - sp * .06;
           if (theme === 'cold') parts.push({ t: 'chip', x, y, vx, vy, s: 2, fade: 1.6 });
           else if (theme === 'autumn') { const lf = { t: 'leaf', x, y, vy: rnd(10, 30), ph: rnd(0, 6.3), s: 4, ci: a.c[i] % 5, kind: (Math.random() * 4) | 0, rot: rnd(0, 6.3), rv: 0, rv0: rnd(-1.2, 1.2), size: rnd(18, 26), z: rnd(.6, 1), ix: vx * 1.2, iy: vy * 1.2, al: 1 }; lf.rv = lf.rv0 * 3; parts.push(lf); }
           else if (theme === 'warm') parts.push({ t: 'grain', x, y, vx: rnd(14, 34), vy: rnd(14, 28), s: 2, ix: vx * 1.2, iy: vy * 1.2, al: 1 });
@@ -222,6 +222,8 @@ const SAPane = (() => {
     if (leaving) e.a -= dt * (1 / .45); else if (e.a < 1 && e.st !== 'gone') e.a = Math.min(1, e.a + dt * 3);
     if (e.a <= 0 && (leaving || e.st === 'gone')) { e.dead = true; return; }
     if (!e.stat && e.type !== 'plow' && !leaving) { e.life -= dt; if (e.life <= 0) e.st = 'gone', e.a -= dt * 2; }
+    if (e.held) { const k = Math.min(1, dt * 22), tx = mouse.x, ty = mouse.y + 14; e.vx = (tx - e.x) / Math.max(dt, .001); e.vy = (ty - e.y) / Math.max(dt, .001); e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; e.hvx += (e.vx - e.hvx) * Math.min(1, dt * 12); e.hvy += (e.vy - e.hvy) * Math.min(1, dt * 12);
+      e.tilt += (clamp(e.hvx / 900, -.5, .5) - e.tilt) * Math.min(1, dt * 9); e.ph += dt * 13; e.face = Math.abs(e.hvx) > 60 ? (e.hvx > 0 ? 1 : -1) : e.face; e.a = 1; e.life = Math.max(e.life, 20); e.spd = 20; return; }
     if (e.surf && e.surf.dead) { e.surf = null; if (e.stat) { e.dead = true; return; } e.vx = e.vy = 0; if (e.type === 'plow') { e.surf = floor; e.off = clamp(e.x, -40, W + 40); e.st = 'drive'; } else { e.st = 'gone'; e.life = 0; spawnT = Math.min(spawnT, .15); } }   // вкладка сменилась: существо растворяется и появляется выше на новой поверхности
     if (e.surf) { e.x = e.surf.l + e.off; e.y = ground(e.surf, e.x); }
     if (e.st === 'air') {
@@ -349,16 +351,6 @@ const SAPane = (() => {
   }
   // Солнце (тема «Тепло»): рисуется поверх интерфейса в свободной полосе у верхнего края — раньше пряталось за карточкой и терялось на светлом фоне.
   // Яркий диск с тёмно-оранжевым ободком, лучи и мягкое свечение; pointer-events:none, кнопок не касается.
-  function drawSun() {
-    if (theme !== 'warm') return;
-    const small = W < 760, r = small ? 20 : 28, x = W - (small ? 64 : 230), y = small ? 28 : 32, pu = .5 + .5 * Math.sin(tick * .8);
-    let g = cx.createRadialGradient(x, y, r * .6, x, y, r * 5); g.addColorStop(0, 'rgba(255,190,50,.5)'); g.addColorStop(.35, 'rgba(255,170,40,.2)'); g.addColorStop(1, 'rgba(255,170,40,0)');
-    cx.globalAlpha = A; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 5, 0, TAU); cx.fill();
-    cx.strokeStyle = '#ff9a1c'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.globalAlpha = A * .9;
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + tick * .12, r1 = r * 1.3, r2 = r * (1.62 + (i % 2 ? .12 : .32) + pu * .08); cx.beginPath(); cx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); cx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); cx.stroke(); }
-    g = cx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); g.addColorStop(0, '#fff7c6'); g.addColorStop(.55, '#ffcf3f'); g.addColorStop(1, '#ff9a1a');
-    cx.globalAlpha = A; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill(); cx.strokeStyle = 'rgba(214,105,8,.6)'; cx.lineWidth = 1.5; cx.stroke();
-  }
   // Класс позы: смена класса (сидит ↔ идёт ↔ спит) проходит плавным наплывом .16 с вместо мгновенной подмены
   const poseOf = e => e.type === 'cat' ? (e.st === 'sleep' ? 0 : (e.st === 'sit' || e.st === 'look' || e.st === 'idle') ? 1 : 2) : e.type === 'squirrel' ? ((e.st === 'eat' || e.st === 'idle' || e.st === 'sit' || e.st === 'look') ? 1 : 2) : 0;
   function drawEnt(e) {
@@ -368,7 +360,7 @@ const SAPane = (() => {
       if (k < 1 && e.st !== 'climb') { SAArt.draw(cx, { ...e, st: e.xfPrev }, wnd); cx.globalAlpha = al * k; } else e.xfPrev = null; }
     if (e.st === 'climb') { cx.save(); cx.translate(e.x, e.y); cx.rotate(e.face > 0 ? -Math.PI / 2 : Math.PI / 2); SAArt.draw(cx, { ...e, x: 0, y: 0, st: 'walk', spd: 34 }, wnd); cx.restore(); }
     else {
-      SAArt.draw(cx, e, wnd);
+      if (e.held && e.tilt) { cx.save(); cx.translate(e.x, e.y - 14); cx.rotate(e.tilt); cx.translate(-e.x, -(e.y - 14)); SAArt.draw(cx, e, wnd); cx.restore(); } else SAArt.draw(cx, e, wnd);
       if (e.type === 'plow' && e.load > 0) { cx.fillStyle = '#f4f9ff'; const n = Math.min(14, Math.ceil(e.load / 5)); for (let i = 0; i < n; i++) { cx.beginPath(); cx.arc(e.x + e.face * (27 + (i % 4) * 2.6), e.y - 2 - ((i / 4) | 0) * 3.4, 3, 0, TAU); cx.fill(); } }
       if (e.type === 'cat' && e.st === 'sleep') SAArt.drawZ(cx, e.x + e.face * 12, e.y - 20, tick, e.seed, al);
     }
@@ -428,7 +420,7 @@ const SAPane = (() => {
     if (++nf > 150) { nf = 0; if (slow > 90) { maxEnt = Math.max(2, Math.floor(maxEnt * .7)); } slow = 0; } else if (el > (weak ? 55 : 30)) slow++;
     if (dirty || now > nextRefresh) { refresh(); nextRefresh = now + 400; }
     tick2(dt); events(dt); mouseSurf(dt);
-    cx.clearRect(0, 0, W, H); cx.globalAlpha = A; drawSun(); drawAcc(); for (const e of ents) drawEnt(e); drawParts(); drawEvents(dt); cx.globalAlpha = 1;
+    cx.clearRect(0, 0, W, H); cx.globalAlpha = A; drawAcc(); for (const e of ents) drawEnt(e); drawParts(); drawEvents(dt); cx.globalAlpha = 1;
   }
   let rx = 0, fl = 1, plowTop = false;
   function tick2(dt) {
@@ -447,6 +439,16 @@ const SAPane = (() => {
     addEventListener('resize', () => { if (run) size(); });
     document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now(); mouse.on = true; }, { passive: true });
     document.documentElement.addEventListener('mouseleave', () => { mouse.on = false; });
+    // Звери «живые»: за них можно взять мышью, носить и бросить (бросок учитывает скорость руки). Холст по-прежнему не принимает события —
+    // попадание считаем сами и только если под курсором нет кнопки/ссылки/поля ввода, поэтому интерфейс не блокируется.
+    const UI = 'button,a,input,select,textarea,label,summary,[role=button],[role=tab],[contenteditable],[draggable=true]';
+    const grabAt = (x, y, el) => { if (!run || leaving || (el && el.closest && el.closest(UI))) return null; let best = null, bd = 1e9; for (const e of ents) { if (e.stat || e.type === 'plow' || e.st === 'gone' || e.st === 'climb' || e.a < .5) continue; const w = e.type === 'cat' ? 30 : e.type === 'frog' ? 18 : 22, h = e.type === 'frog' ? 20 : 34, dx = x - e.x, dy = y - (e.y - h * .5); if (Math.abs(dx) < w && Math.abs(dy) < h * .65 + 6) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = e; } } } return best; };
+    let held = null, curs = '';
+    const setCur = c => { if (c !== curs) { curs = c; document.documentElement.style.cursor = c; } };
+    const drop = () => { if (!held) return; const e = held; held = null; e.held = false; e.surf = null; e.st = 'air'; e.jmp = false; e.pend = null; e.vx = clamp(e.hvx, -650, 650); e.vy = clamp(e.hvy, -650, 450); e.cr = 0; e.tilt = 0; e.fr = 1; e.react = rnd(.5, 1.2); e.flee = Math.abs(e.vx) > 250 ? 1.2 : 0; setCur(''); };
+    document.addEventListener('mousedown', ev => { if (ev.button !== 0) return; const e = grabAt(ev.clientX, ev.clientY, ev.target); if (!e) return; held = e; e.held = true; e.surf = null; e.st = 'air'; e.hvx = e.hvy = 0; e.tilt = 0; e.pend = null; e.cr = 0; e.jmp = false; e.cl = null; mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.on = true; mouse.t = performance.now(); setCur('grabbing'); ev.preventDefault(); }, true);
+    document.addEventListener('mouseup', drop, true); addEventListener('blur', drop);
+    document.addEventListener('mousemove', ev => { if (held) { setCur('grabbing'); return; } if (!run || ev.buttons) return; setCur(grabAt(ev.clientX, ev.clientY, ev.target) ? 'grab' : ''); }, { passive: true });
     const mark = () => { dirty = true; };
     document.addEventListener('scroll', mark, true); document.addEventListener('click', () => setTimeout(mark, 60), true);
     document.addEventListener('visibilitychange', () => { if (!run) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } });
@@ -467,7 +469,7 @@ const SAPane = (() => {
   }
   const count = () => ents.filter(e => !e.stat && e.type !== 'plow').length;
   return { _t: { plow(f) { plowT = 1e9; spawnPlow(f); }, snowman() { spawnStatic(); }, event() { evOn = true; ev.on = true; ev.t = 18; SAWind.setBoost(theme === 'cold' ? 1 : .7); ev.nextFlash = .3; }, mouse(x, y) { mouse.x = x; mouse.y = y; mouse.t = performance.now(); mouse.on = true; },
-    ents: () => ents.map(e => ({ type: e.type, st: e.st, x: Math.round(e.x), y: Math.round(e.y), nut: e.nut, dead: !!e.dead })),
+    ents: () => ents.map(e => ({ held: !!e.held, type: e.type, st: e.st, x: Math.round(e.x), y: Math.round(e.y), nut: e.nut, dead: !!e.dead })),
     // Тестовая расстановка: существо на самой широкой верхней поверхности (поверхность возвращается для расчётов)
     add(type, o = {}) { refresh(); const S = list.filter(q => !q.floor && q.el && q.el.isConnected && q.w > 120 && q.t > 60).sort((a, b) => b.w - a.w)[0] || floor, x = S.l + S.w * (o.at == null ? .5 : o.at), e = newEnt(type, S, x); Object.assign(e, o.set || {}); e.a = 1; e.life = 1e9; ents.push(e); return { x: Math.round(e.x), y: Math.round(e.y), l: Math.round(S.l), r: Math.round(S.r) }; },
     clear() { ents = []; spawnT = 1e9; staticT = 1e9; } }, setEvents(on) { evOn = on !== false; },  start, stop, setMax(n) { maxEnt = clamp(+n || 0, 0, 24); }, count, get max() { return maxEnt; },

@@ -28,3 +28,12 @@ Workers — 100 000 запросов в сутки, D1 — 5 млн чтений
 
 ## Тесты
 `node launcher/scripts/test-worker.js` (Worker + настоящий SQLite, Mojang/Discord подставные) и `node launcher/scripts/test-backend.js` (клиент лаунчера ↔ настоящий код Worker).
+
+## SA Community (Часть 11)
+Каталог сборок игроков: сборка — это только список ссылок Modrinth (`{type, slug, name}`), файлов и внешних адресов нет.
+- Публично: `GET /v1/community/packs?q=&sort=new|popular&loader=&version=&page=`, `GET /v1/community/packs/:id`, `POST …/:id/download` (1 счёт с IP на сборку в сутки).
+- С входом (Microsoft): `POST /v1/community/packs` (в очередь на проверку; ≤5 на проверке, ≤20 всего, ≤5 публикаций в час), `GET /v1/community/mine`, `POST …/:id/report` (одна жалоба от игрока; при 3 жалобах сборка скрывается и возвращается в очередь), `DELETE …/:id` (автор или владелец).
+- Владелец: `GET /v1/owner/community/queue`, `POST /v1/owner/community/:id/approve|reject` (всё пишется в аудит).
+- Валидация: название 3–48, описание ≤300, **ссылки в тексте запрещены**, версия MC, загрузчик из списка, 1–60 элементов, slug Modrinth `[a-z0-9_-]`.
+- **Если база уже создана — повторите `npm run db:init`** (схема идемпотентна, добавятся таблицы `community_packs`, `community_reports`).
+- Тесты: `node launcher/scripts/test-community.js` (Worker + SQLite), `node launcher/scripts/test-community-ui.js` (интерфейс в Chromium).
