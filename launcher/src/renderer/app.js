@@ -107,25 +107,35 @@ function srvInfo(v) {
   else if (st) { dot = 'off'; tip += `\n${t('srvOff')}${st.error && ({ refused: 1, timeout: 1, dns: 1 })[st.error] ? ' (' + t({ refused: 'srvRefused', timeout: 'srvTimeout', dns: 'srvDns' }[st.error]) + ')' : ''}`; }
   return { icon, tip, dot };
 }
+// Недавние миры и серверы — внизу главной (раньше были мелкими значками в боковой панели, где им не хватало места)
+function recentHome() {
+  const r = S.recent || { worlds: [], servers: [] }, W = r.worlds.slice(0, 4), V2 = r.servers.slice(0, 4); if (!W.length && !V2.length) return '';
+  const ico = (x, fb) => x.icon ? `<img class="ico" src="${esc(x.icon)}" alt="">` : `<div class="ico" style="display:grid;place-items:center;font-size:22px">${fb}</div>`;
+  const wc = W.map(w => `<div class="card item qc" style="padding:12px 14px;border-radius:22px">${ico(w, '🌍')}<div class="grow"><b>${esc(w.name)}</b><div class="mu sm">${esc(t('tabWorlds'))} · ${esc(w.instName)}</div></div><button class="btn sm p" data-qw="${esc(w.inst)}" data-q="${esc(w.folder)}" title="${esc(t('play'))}">${ic('play')}</button></div>`).join('');
+  const sc = V2.map(v => { const i = srvInfo(v); return `<div class="card item qc" style="padding:12px 14px;border-radius:22px" title="${esc(i.tip)}">${ico({ icon: i.icon }, '🖥')}<div class="grow"><b>${esc(v.name)}</b><div class="mu sm">${i.dot ? `<i class="sdot ${i.dot}" style="position:static;display:inline-block;margin-right:6px"></i>` : ''}${esc(v.ip)}</div></div><button class="btn sm p" data-qs="${esc(v.inst)}" data-q="${esc(v.ip)}" title="${esc(t('play'))}">${ic('play')}</button></div>`; }).join('');
+  return `<h2>${esc(RT().h)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${wc}${sc}</div>`;
+}
+const RT = () => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? { h: 'Недавние миры и серверы' } : { h: 'Recent worlds and servers' };
+const updRecent = () => { const e = $('#recq'); if (e && S.view === 'home') e.innerHTML = recentHome(); };
 function railQuick() {
   const r = S.recent || { worlds: [], servers: [] };
   return r.worlds.slice(0, 3).map(w => `<button class="nav q" data-qw="${esc(w.inst)}" data-q="${esc(w.folder)}" title="${esc(w.name)} · ${esc(w.instName)}">${qIcon(w, '🌍')}</button>`).join('')
     + r.servers.slice(0, 3).map(v => { const i = srvInfo(v); return `<button class="nav q" data-qs="${esc(v.inst)}" data-q="${esc(v.ip)}" title="${esc(i.tip)}">${qIcon({ icon: i.icon }, '🖥')}${i.dot ? `<i class="sdot ${i.dot}"></i>` : ''}</button>`; }).join('');
 }
 // Битая картинка (повреждённая иконка) заменяется значком по умолчанию. error не всплывает, поэтому слушаем на этапе перехвата
-document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.closest && im.closest('.nav.q')) { const sp = document.createElement('span'); sp.textContent = im.closest('[data-qs]') ? '🖥' : '🌍'; im.replaceWith(sp); } }, true);
+document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.closest && im.closest('.nav.q, .qc')) { const sp = document.createElement('span'); sp.textContent = im.closest('[data-qs]') ? '🖥' : '🌍'; im.replaceWith(sp); } }, true);
 // Статус серверов: при открытии/обновлении и раз в 90 с, пока окно видно (лишнего фонового опроса нет)
 let srvBusy = false;
 async function refreshServers(force) {
   if (srvBusy || !(S.recent && S.recent.servers && S.recent.servers.length)) return; srvBusy = true;
-  try { S.srv = await api('servers:status', { force: !!force }); renderRail(); } catch (_) {} finally { srvBusy = false; }
+  try { S.srv = await api('servers:status', { force: !!force }); renderRail(); updRecent(); } catch (_) {} finally { srvBusy = false; }
 }
 setInterval(() => { if (document.visibilityState === 'visible') refreshServers(false); }, 90e3);
-async function loadRecent() { try { S.recent = await api('inst:recent'); renderRail(); refreshServers(false); } catch (_) {} }
+async function loadRecent() { try { S.recent = await api('inst:recent'); renderRail(); updRecent(); refreshServers(false); } catch (_) {} }
 function renderRail() {
   const a = cur(); loadHead(a);
   const  nav = (v, i, tt) => `<button class="nav ${S.view === v || (v === 'library' && S.view === 'inst') ? 'on' : ''}" data-go="${v}" title="${esc(tt)}">${ic(i)}</button>`;
-  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="SA" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}${railQuick() ? `<div class="sep"></div><div class="rq">${railQuick()}</div>` : ''}<div class="sp"></div>
+  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="SA" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
   <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}</button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }
@@ -160,7 +170,7 @@ function viewHome() {
   V(`<div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>SA Launcher</h1><div class="mu">${a ? esc(a.name) + ' · ' + 'Microsoft' : esc(t('noAcc'))}</div></div>
    ${a ? '' : `<button class="btn p" data-acc>${ic('user')}${esc(t('signIn'))}</button>`}<button class="btn p" data-new>${ic('plus')}${esc(t('newInst'))}</button></div>
    <h2>${esc(t('popular'))}</h2><div id="pop" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S.popular ? S.popular.map(projCard).join('') : `<div class="mu">${esc(t('loading'))}</div>`}</div>
-   <h2>${esc(t('recent'))}</h2>${recent.length ? `<div class="grid">${recent.map(instCard).join('')}</div>` : `<div class="card empty">${esc(t('emptyLib'))}</div>`}`);
+   <h2>${esc(t('recent'))}</h2>${recent.length ? `<div class="grid">${recent.map(instCard).join('')}</div>` : `<div class="card empty">${esc(t('emptyLib'))}</div>`}<div id="recq">${recentHome()}</div>`);
   if (!S.popular) api('cat:search', { type: 'mod' }).then(r => { S.popular = r.hits.slice(0, 6); if (S.view === 'home') $('#pop').innerHTML = S.popular.map(projCard).join(''); }).catch(() => { if ($('#pop')) $('#pop').innerHTML = ''; });
 }
 const projCard = (h, i) => `<div class="card item" style="padding:14px;border-radius:26px;cursor:pointer" data-proj="${esc(h.id)}"><img class="ico" src="${esc(h.icon || '')}" alt=""><div class="grow"><b>${esc(h.title)}</b><div class="ds">${esc(h.desc)}</div><span class="mu sm">⬇ ${fmt(h.downloads)} · ${esc(h.author || '')}</span></div></div>`;
