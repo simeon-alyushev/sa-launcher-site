@@ -159,8 +159,8 @@ function viewHome() {
   const a = cur(), recent = S.instances.slice(0, 4);
   V(`<div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>SA Launcher</h1><div class="mu">${a ? esc(a.name) + ' · ' + 'Microsoft' : esc(t('noAcc'))}</div></div>
    ${a ? '' : `<button class="btn p" data-acc>${ic('user')}${esc(t('signIn'))}</button>`}<button class="btn p" data-new>${ic('plus')}${esc(t('newInst'))}</button></div>
-   <h2>${esc(t('recent'))}</h2>${recent.length ? `<div class="grid">${recent.map(instCard).join('')}</div>` : `<div class="card empty">${esc(t('emptyLib'))}</div>`}
-   <h2>${esc(t('popular'))}</h2><div id="pop" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S.popular ? S.popular.map(projCard).join('') : `<div class="mu">${esc(t('loading'))}</div>`}</div>`);
+   <h2>${esc(t('popular'))}</h2><div id="pop" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S.popular ? S.popular.map(projCard).join('') : `<div class="mu">${esc(t('loading'))}</div>`}</div>
+   <h2>${esc(t('recent'))}</h2>${recent.length ? `<div class="grid">${recent.map(instCard).join('')}</div>` : `<div class="card empty">${esc(t('emptyLib'))}</div>`}`);
   if (!S.popular) api('cat:search', { type: 'mod' }).then(r => { S.popular = r.hits.slice(0, 6); if (S.view === 'home') $('#pop').innerHTML = S.popular.map(projCard).join(''); }).catch(() => { if ($('#pop')) $('#pop').innerHTML = ''; });
 }
 const projCard = (h, i) => `<div class="card item" style="padding:14px;border-radius:26px;cursor:pointer" data-proj="${esc(h.id)}"><img class="ico" src="${esc(h.icon || '')}" alt=""><div class="grow"><b>${esc(h.title)}</b><div class="ds">${esc(h.desc)}</div><span class="mu sm">⬇ ${fmt(h.downloads)} · ${esc(h.author || '')}</span></div></div>`;

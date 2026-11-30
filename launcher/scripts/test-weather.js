@@ -34,7 +34,8 @@ const R = path.join(__dirname, '../src/renderer/');
   F.leave(); const idle = { x: 100, y: 0 }; F.push(idle, .016); assert(!idle.ix && !idle.iy, 'без движения мыши импульса нет');
   sweep(120); const slow = hit(F.S.x + 20, 25); sweep(1500); const fast = hit(F.S.x + 20, 25); assert(fast > slow * 1.5, 'быстрее мышь — сильнее импульс: ' + slow + ' / ' + fast);
   sweep(1500); const near = hit(F.S.x + 10, 10), far = hit(F.S.x + 150, 10); assert(near > far * 3, 'чем дальше от курсора, тем слабее: ' + near + ' / ' + far);
-  sweep(9000); assert(hit(F.S.x + 5, 5) <= 960, 'импульс ограничен — окно не взрывается');
+  sweep(9000); assert(hit(F.S.x + 5, 5) <= 1400, 'импульс ограничен — окно не взрывается');
+  { sweep(1500); const dr = { x: F.S.x + 25, y: 20 }, x0 = dr.x, y0 = dr.y; for (let i = 0; i < 60; i++) { F.push(dr, .016, 2.8, 1.6); } const mv = Math.hypot(dr.x - x0, dr.y - y0); assert(mv > 90, 'капли дождя тоже разлетаются от резкого движения мыши: сдвиг ' + Math.round(mv) + ' px'); }
   sweep(1500); const p = { x: F.S.x + 15, y: 15 }; for (let i = 0; i < 5; i++) F.push(p, .016, 1, 1.6); const v0 = Math.hypot(p.ix, p.iy); F.leave();
   for (let i = 0; i < 150; i++) F.push(p, .016, 1, 1.6); assert(v0 > 20 && Math.hypot(p.ix || 0, p.iy || 0) < v0 * .1, 'импульс сохраняется и затухает: ' + v0 + ' → ' + Math.hypot(p.ix || 0, p.iy || 0));
   F.leave(); F.move(0, 0, 0); F.move(300, 0, 16); F.tick(16); assert(F.S.act); F.tick(1500); assert(!F.S.act, 'поток гаснет, когда мышь остановилась');

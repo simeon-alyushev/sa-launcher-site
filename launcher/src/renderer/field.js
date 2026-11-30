@@ -11,7 +11,7 @@
  */
 const SAField = (() => {
   const S = { x: -1e4, y: -1e4, vx: 0, vy: 0, sp: 0, t: 0, on: false, act: false, R: 0, ux: 0, uy: 0 };
-  const MAX_I = 900, THRESH = 22;
+  const MAX_I = 1300, THRESH = 18;
   function move(x, y, tms) {                                   // событие мыши (tms — миллисекунды)
     if (S.on && tms > S.t) {
       const dt = Math.max(.004, (tms - S.t) / 1000), k = Math.min(1, dt * 16);
@@ -25,7 +25,7 @@ const SAField = (() => {
     if (!S.on) { S.act = false; S.sp = 0; return; }
     const idle = Math.max(0, (tms - S.t) / 1000 - .04), raw = Math.hypot(S.vx, S.vy), f = Math.exp(-idle * 10);
     S.sp = raw * f; S.act = S.sp > THRESH;
-    if (S.act) { S.R = 85 + Math.min(150, S.sp * .12); S.ux = S.vx / raw; S.uy = S.vy / raw; }
+    if (S.act) { S.R = 100 + Math.min(170, S.sp * .14); S.ux = S.vx / raw; S.uy = S.vy / raw; }
   }
   // Применить поле к частице p и продвинуть её собственный импульс. Возвращает величину полученного в этом кадре толчка (px/с).
   function push(p, dt, gain = 1, drag = 1.6, spin = 0) {

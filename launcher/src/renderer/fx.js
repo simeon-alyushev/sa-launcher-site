@@ -48,14 +48,14 @@ const SAFx = (() => {
     const k = dt * 60, wind = SAWind.speed(SAWind.now()), boost = SAWind.boost;   // общий ветер: фон и панель дуют синхронно
     for (const p of old) {
       if (m === 'cold') {   // круглые мягкие снежинки трёх размеров: ближние крупнее и быстрее
-        const d = p.s; p.y += (.5 + d * 1.1) * k * (1 + boost * .5); p.x += (Math.sin(T + p.p) * 8 + wind * (.25 + d * .6)) * dt; SAField.push(p, dt, 1.5, 1.2);
+        const d = p.s; p.y += (.5 + d * 1.1) * k * (1 + boost * .5); p.x += (Math.sin(T + p.p) * 8 + wind * (.25 + d * .6)) * dt; SAField.push(p, dt, 2, 1.1);
         cx.globalAlpha = A * (.35 + .5 * d); SAArt.drawFlake(cx, p.s < .55 ? 0 : p.s < .75 ? 1 : p.s < .9 ? 2 : 3, p.x, p.y);
         if (p.y > H + 10) { p.y = -10; p.x = R(0, W); } else if (p.x > W + 30) p.x = -30; else if (p.x < -30) p.x = W + 30; continue;
       }
       else if (m === 'spring') {
         // капля: скорость по глубине, наклон от общего ветра, след вдоль траектории, плавное проявление у верхнего края
         const vy = (560 + 520 * p.s) * dt, vx = wind * (.5 + p.s * .5) * dt;
-        p.y += vy; p.x += vx; SAField.push(p, dt, .7, 5);
+        p.y += vy; p.x += vx; SAField.push(p, dt, 2.8, 1.6);
         const fade = Math.min(1, (p.y + 40) / 80), len = (vy / dt) * .032;
         const g = cx.createLinearGradient(p.x, p.y, p.x - vx / vy * len, p.y - len); g.addColorStop(0, `rgba(170,215,255,${(.3 + .3 * p.s) * fade})`); g.addColorStop(1, 'rgba(170,215,255,0)');
         cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - vx / vy * len, p.y - len); cx.strokeStyle = g; cx.lineWidth = .8 + p.s * .8; cx.lineCap = 'round'; cx.stroke();

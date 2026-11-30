@@ -121,10 +121,10 @@ const SAPane = (() => {
       else if (q.t === 'ring') { q.life -= dt; if (q.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); } continue; }
       else if (q.t === 'splash') { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; if (q.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); } continue; }
       else { q.x += q.vx * dt; q.vy += (q.t === 'drip' ? 700 : q.t === 'rill' ? 220 : G) * dt; if (q.t === 'rill' && q.vy > 120) q.vy = 120; q.y += q.vy * dt; if (q.fade != null) { q.fade -= dt; if (q.fade <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); continue; } } }
-      if (q.t === 'flake') SAField.push(q, dt, 1.5, 1.2);                                   // курсор раздвигает снег: лёгкая частица долго несёт импульс
+      if (q.t === 'flake') SAField.push(q, dt, 2, 1.1);                                   // курсор раздвигает снег: лёгкая частица долго несёт импульс
       else if (q.t === 'leaf') SAField.push(q, dt, 1.5, 1.1, 1);                          // лист ещё и закручивается
-      else if (q.t === 'drop') { if (SAField.push(q, dt, .5, 5.5) > 260 && parts.length < lim && Math.random() < .08) parts.push({ t: 'splash', x: q.x, y: q.y, vx: (q.ix || 0) * .3 + rnd(-20, 20), vy: rnd(-60, -10), life: .22, s: 1 }); }
-      else if (q.t === 'grain') SAField.push(q, dt, .9, 1.5);
+      else if (q.t === 'drop') { if (SAField.push(q, dt, 2.8, 1.6) > 120 && parts.length < lim && Math.random() < .22) parts.push({ t: 'splash', x: q.x, y: q.y, vx: (q.ix || 0) * .3 + rnd(-20, 20), vy: rnd(-60, -10), life: .22, s: 1 }); }
+      else if (q.t === 'grain') SAField.push(q, dt, 2.2, 1.3);
       const s = q.t === 'crumb' ? null : q.vy > 0 || q.t !== 'chip' ? surfAt(q.x, y0, q.y, q.src) : null;
       if (s) {
         const dep = q.t === 'drop' ? Math.random() < .65 : q.t === 'flake' ? Math.random() < .95 : true;
@@ -194,18 +194,19 @@ const SAPane = (() => {
   // Курсор проходит над скоплениями: вода идёт рябью и брызгами, снег/листья/песок разлетаются и потом оседают заново
   let msT = 0;
   function mouseSurf(dt) {
-    msT -= dt; if (msT > 0 || !SAField.S.act || leaving) return; msT = .04;
+    msT -= dt; if (msT > 0 || !SAField.S.act || leaving) return; msT = .025;
     const M = SAField.S, sp = M.sp, lim = caps().parts + 30; if (parts.length >= lim) return;
     for (const s of list) {
       const a = s.acc; if (!a || M.x < s.l || M.x > s.r) continue; const i = clamp(((M.x - s.l) / CELL) | 0, 0, a.n - 1), gy = s.t - a.h[i] * CELL;
-      if (M.y < gy - 30 || M.y > gy + 12) continue;
+      if (M.y < gy - 70 || M.y > gy + 14) continue;
       let have = 0; for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < a.n) have += a.h[j]; } if (!have) continue;
-      const n = Math.min(9, 2 + (sp / 170) | 0);
+      const n = Math.min(12, 3 + (sp / 120) | 0), sw = 3 + (sp / 140 | 0);                 // sw — ширина стираемой полосы (в ячейках): быстрая мышь сметает покров широко
       if (theme === 'spring') {
+        for (let k = -sw; k <= sw; k++) { const j = i + k; if (j >= 0 && j < a.n && a.h[j] > 0 && Math.random() < .8) a.h[j]--; }   // вода «сметается» вслед за курсором
         parts.push({ t: 'ring', x: M.x, y: gy - 1, life: .55, tot: .55, big: 1 + Math.min(1.4, sp / 900) });
-        for (let q = 0; q < n; q++) parts.push({ t: 'splash', x: M.x + rnd(-6, 6), y: gy - 2, vx: M.vx * .12 + rnd(-30, 30), vy: -rnd(60, 130) - sp * .05, life: .34, s: 1 });
+        for (let q = 0; q < n; q++) parts.push({ t: 'splash', x: M.x + rnd(-6, 6), y: gy - 2, vx: M.vx * .3 + rnd(-60, 60), vy: -rnd(80, 190) - sp * .08, life: .45, s: 1 });
       } else {
-        for (let k = -2; k <= 2; k++) { const j = i + k; if (j >= 0 && j < a.n && a.h[j] > 0 && Math.random() < .5) a.h[j]--; }   // кусочек покрова убран
+        for (let k = -sw; k <= sw; k++) { const j = i + k; if (j >= 0 && j < a.n && a.h[j] > 0 && Math.random() < .8) a.h[j]--; }   // покров сметается полосой вслед за курсором
         for (let q = 0; q < n; q++) {
           const x = M.x + rnd(-8, 8), y = gy - 2, vx = M.vx * .4 + rnd(-70, 70), vy = -rnd(70, 170) - sp * .06;
           if (theme === 'cold') parts.push({ t: 'chip', x, y, vx, vy, s: 2, fade: 1.6 });
