@@ -48,7 +48,7 @@ module.exports = Instances => {
     }
     return null;
   };
-  P.replaceMod = async function (id, file) {
+  P.replaceMod = async function (id, file, o = {}) {
     const i = this.read(id), meta = this.meta(id), m = meta['mod/' + file.replace(/\.disabled$/, '')] || {};
     const title = m.title || file.replace(/\.jar$/i, '');
     const dir = this.contentDir(id, 'mod');
@@ -66,7 +66,7 @@ module.exports = Instances => {
     const alt = await this.findReplacement(id, { pid: m.project_id, title, mc: i.mc, loader: i.loader }).catch(() => null);
     if (alt) { try { await this.installProject(id, alt.id); off(file); return { action: 'replaced', title, to: alt.title }; } catch (_) {} }
     // 3) замены нет — отключаем, чтобы игра запустилась
-    off(file); return { action: 'disabled', title };
+    if (o.allowDisable !== false) off(file); return { action: 'disabled', title };
   };
   // Подбирает у проекта другую версию, которая подходит под условие accept (например, версия зависимости в нужном диапазоне).
   // Каждая версия скачивается, проверяется по своему jar; не подошла — удаляется, берётся следующая. Возвращает { file, version } или null.
@@ -89,7 +89,7 @@ module.exports = Instances => {
   };
   // Недостающая зависимость: ищем проект по id мода, ставим версию под нашу игру
   P.resolveDep = async function (id, dep) {
-    const i = this.read(id), slug = DEP_ALIAS[dep] || dep;
+    const i = this.read(id), slug = DEP_ALIAS[dep] || (/^fabric-.+-v\d+$/.test(dep) || /^fabric-(api|resource|lifecycle|networking|command)/.test(dep) ? 'fabric-api' : dep);
     let p = await MR.project(slug).catch(() => null);
     if (!p || p.project_type !== 'mod') {
       const r = await MR.search({ query: dep.replace(/[-_]+/g, ' '), type: 'mod', loader: i.loader, version: i.mc, limit: 6 }).catch(() => null);
@@ -106,70 +106,11 @@ module.exports = Instances => {
   // Есть ли связь с Modrinth. Без неё замены и обновления искать нельзя, а отключать моды «на всякий случай» не нужно.
   P.online = async function () { return (await withTimeout(U.fetchJSON('https://api.modrinth.com/v2/').then(() => true, () => false), 6000)) === true; };
 
-  // ---------- главная функция: проверить и починить моды сборки ----------
-  P.smartRepair = async function (id) {
-    const i = this.read(id), fixed = [], failed = [];
-    if (i.loader === 'vanilla') return { fixed, failed };
-    const dir = this.contentDir(id, 'mod'); if (!U.exists(dir)) return { fixed, failed };
-    const tried = new Set(), key = p => p.type + ':' + p.id + ':' + (p.file || p.byFile || '');
-    for (let pass = 0; pass < 4; pass++) {
-      await this.content(id, 'mod').catch(() => {});                          // синхронизирует список с файлами и узнаёт проекты по хэшу
-      const todo = Compat.scan(dir, i.mc, i.loader, Resolver.ctxOf(i, this.javaMajor(id))).problems.filter(p => !tried.has(key(p)));
-      if (!todo.length) break;
-      if (todo.some(p => p.type !== 'dup') && !(await this.online())) {   // нет интернета: локальные дубли чиним, остальное честно откладываем
-        for (const p of todo.filter(p => p.type !== 'dup')) { tried.add(key(p)); failed.push({ type: p.type, id: p.id, error: 'offline' }); }
-        todo.splice(0, todo.length, ...todo.filter(p => p.type === 'dup'));
-        if (!todo.length) break;
-      }
-      for (const p of todo) {
-        tried.add(key(p));
-        try {
-          if (p.type === 'dup') {
-            const newest = [...p.files].sort((a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs);
-            newest.slice(1).forEach(f => this.disableFile(id, f)); fixed.push({ type: 'dup', id: p.id, action: 'disabled' });
-          } else if (p.type === 'wrongmc') {
-            if (!U.exists(path.join(dir, p.file))) continue;
-            const r = await this.replaceMod(id, p.file); fixed.push({ type: 'wrongmc', id: p.id, title: r.title, to: r.to, action: r.action });
-          } else if (p.type === 'javaver') {                               // мод требует другую Java, чем у игры (версия точная: из version.json)
-            const meta = this.meta(id), pid = (meta['mod/' + p.file] || {}).project_id, vid = (meta['mod/' + p.file] || {}).version_id;
-            const ok = pid ? await this.retarget(id, pid, () => true, vid) : null;
-            if (U.exists(path.join(dir, p.file))) this.disableFile(id, p.file);
-            fixed.push({ type: 'javaver', id: p.id, title: p.name, action: ok ? 'updated' : 'disabled', why: ok ? '' : 'java ' + p.need });
-          } else if (p.type === 'loaderver' || p.type === 'depver' || p.type === 'conflict') {
-            const prot = new Set(['fabric-api', 'sodium', 'lithium', 'iris']);
-            const meta = this.meta(id), pidOf = f => (meta['mod/' + f] || {}).project_id, verOf = f => (meta['mod/' + f] || {}).version_id;
-            const off = f => { if (U.exists(path.join(dir, f))) this.disableFile(id, f); };
-            let ok = null;
-            if (p.type === 'loaderver') {                                   // мод требует более новый Fabric Loader — ищем его версию, которая подходит
-              if (pidOf(p.file)) ok = await this.retarget(id, pidOf(p.file), () => true, verOf(p.file));
-              if (ok) { off(p.file); fixed.push({ type: p.type, id: p.id, title: p.name, action: 'updated' }); }
-              else { off(p.file); fixed.push({ type: p.type, id: p.id, title: p.name, action: 'disabled', why: 'fabric-loader ' + p.need }); }
-            } else if (p.type === 'depver') {
-              const pred = p.need.split(' | ');                              // 1) другая версия самой зависимости (например, Sodium 0.9.5b вместо 0.9.6)
-              if (pidOf(p.file)) ok = await this.retarget(id, pidOf(p.file), (d, mod) => Compat.fabricMatch(pred, mod.version), verOf(p.file));
-              if (ok) { off(p.file); fixed.push({ type: p.type, id: p.id, title: (meta['mod/' + p.file] || {}).title || p.id, action: 'updated' }); }
-              else {                                                         // 2) другая версия мода, которому она нужна
-                if (pidOf(p.byFile)) ok = await this.retarget(id, pidOf(p.byFile), (d, mod) => { const dep = (mod.deps || []).find(x => x.id === p.id); return !dep || Compat.fabricMatch(dep.pred, p.have); }, verOf(p.byFile));
-                if (ok) { off(p.byFile); fixed.push({ type: p.type, id: p.by, title: p.name, action: 'updated' }); }
-                else { off(p.byFile); fixed.push({ type: p.type, id: p.by, title: p.name, action: 'disabled', why: p.id + ' ' + p.need }); }
-              }
-            } else {                                                         // конфликт (breaks): другая версия виновника или отключаем одного из двух
-              const withMeta = Object.keys(meta).find(k => k === 'mod/' + p.withFile.replace(/\.disabled$/, ''));
-              if (pidOf(p.file)) ok = await this.retarget(id, pidOf(p.file), (d, mod) => { const bp = (mod.breaks || {})[p.with]; return !bp || !Compat.fabricMatch(bp, p.withVersion); }, verOf(p.file));
-              if (ok) { off(p.file); fixed.push({ type: p.type, id: p.id, title: p.name, action: 'updated' }); }
-              else { const victim = prot.has(p.id) ? p.withFile : p.file; off(victim); fixed.push({ type: p.type, id: prot.has(p.id) ? p.with : p.id, title: prot.has(p.id) ? p.with : p.name, action: 'disabled', why: (prot.has(p.id) ? p.id : p.with) }); }
-            }
-          } else if (p.type === 'missing') {
-            let r = null; try { r = await this.resolveDep(id, p.id); } catch (_) {}
-            if (r) fixed.push({ type: 'missing', id: p.id, title: r.title, action: 'installed' });
-            else if (U.exists(path.join(dir, p.byFile))) { this.disableFile(id, p.byFile); fixed.push({ type: 'missing', id: p.by, title: p.name, action: 'disabled', why: p.id }); }   // зависимости под эту версию нет — отключаем тех, кому она нужна
-          }
-        } catch (e) { failed.push({ type: p.type, id: p.id, error: e.message }); }
-      }
-    }
-    return { fixed, failed };
-  };
-
+  // ---------- главная функция: проверить и починить моды сборки (движок — repair.js) ----------
+  // o.extra — проблемы, названные в логе вылета (см. crash.js); o.maxDisable — предел отключений за один запуск
+  P.smartRepair = async function (id, o = {}) { const r = await require('./repair').run(this, id, o); return { fixed: r.fixed, failed: r.failed, disabled: r.disabled, aborted: r.aborted }; };
+  // Что будет затронуто, без изменений на диске
+  P.repairPlan = function (id, extra) { return require('./repair').plan(this, id, extra || []); };
 
   // ---------- полный цикл починки одной сборки ----------
   // 1) диагностика  2) копия папки mods  3) исправление  4) повторная проверка  5) если стало хуже — откат из копии и сохранение отчёта о вылете
@@ -237,31 +178,41 @@ module.exports = Instances => {
   };
 
 
+  const brief = p => ({ type: p.type, id: p.id, name: p.name, need: p.need });
+  const listing = (inst, id) => { const d = inst.contentDir(id, 'mod'); try { return fs.readdirSync(d).sort().map(f => f + '|' + fs.statSync(path.join(d, f)).size).join('\n'); } catch (_) { return ''; } };
+  // Итог одним словом: clean — чинить было нечего; repaired — всё исправлено; partial — часть проблем осталась (см. failed/after);
+  // unchanged — ничего исправить не удалось (например, нет сети); rolledback — стало бы хуже или починка остановлена, всё возвращено как было.
   P.repairInstance = async function (id, o = {}) {
     return this.withLock(id, async () => {
-      const i = this.read(id), report = { id, name: i.name, time: Date.now(), before: [], after: [], fixed: [], failed: [], rolledBack: false, backup: '', crashReport: '', gameFiles: 'ok', notes: [] };
+      const i = this.read(id), report = { id, name: i.name, time: Date.now(), before: [], after: [], fixed: [], failed: [], rolledBack: false, backup: '', crashReport: '', gameFiles: 'ok', notes: [], verdict: 'clean', disabled: 0, aborted: '' };
       if (i.loader === 'vanilla') { report.notes.push('vanilla'); return report; }
       // 1) диагностика: файлы игры (библиотеки, версия, загрузчик) и моды
-      try { await this.prepare(id); } catch (e) { report.gameFiles = e.message; report.notes.push('gamefiles: ' + e.message); }
+      if (!o.skipPrepare) try { await this.prepare(id); } catch (e) { report.gameFiles = e.message; report.notes.push('gamefiles: ' + e.message); }
       await this.content(id, 'mod').catch(() => {});
-      report.before = scanOf(this, id).map(p => ({ type: p.type, id: p.id, name: p.name, need: p.need }));
-      // чистая сборка: ничего не копируем и не меняем (раньше копия модов делалась даже когда чинить нечего)
-      if (!report.before.length && !o.force) { report.notes.push('clean'); pushHist(this, id, summarize(report)); return report; }
+      report.before = scanOf(this, id).map(brief);
+      const extra = o.extra || [];
+      // чистая сборка: ничего не копируем и не меняем
+      if (!report.before.length && !extra.length && !o.force) { report.notes.push('clean'); pushHist(this, id, summarize(report)); return report; }
       // 2) резервная копия модов и списка (для отката и для «Отменить»)
-      report.backup = makeBackup(this, id, 'repair-');
+      report.backup = makeBackup(this, id, 'repair-'); const listBefore = listing(this, id);
       // 3) исправление
-      const r = await this.smartRepair(id).catch(e => ({ fixed: [], failed: [{ type: 'repair', id: 'repair', error: e.message }] }));
-      report.fixed = r.fixed; report.failed = r.failed;
+      const r = await this.smartRepair(id, { extra }).catch(e => ({ fixed: [], failed: [{ type: 'repair', id: 'repair', error: e.message }], disabled: 0, aborted: '' }));
+      report.fixed = r.fixed; report.failed = r.failed; report.disabled = r.disabled || 0; report.aborted = r.aborted || '';
       // 4) повторная проверка
       await this.content(id, 'mod').catch(() => {});
-      report.after = scanOf(this, id).map(p => ({ type: p.type, id: p.id, name: p.name, need: p.need }));
-      // 5) стало хуже или остались проблемы после ошибок — возвращаем всё, как было
-      if (report.after.length > report.before.length || (r.failed.length && report.after.length >= report.before.length && report.before.length)) {
+      report.after = scanOf(this, id).map(brief);
+      // 5) стало хуже или починка остановлена предохранителем — возвращаем всё, как было
+      const changed = listing(this, id) !== listBefore, worse = report.after.length > report.before.length || !!report.aborted;
+      if (worse && changed) {
         if (report.backup) { try { restoreMods(this, id, report.backup); } catch (e) { report.notes.push('restore: ' + e.message); } }
         report.rolledBack = true;
         const cr = path.join(this.game(id), 'crash-reports');
         try { const f = fs.readdirSync(cr).filter(n => /\.txt$/.test(n)).sort().pop(); if (f) { fs.copyFileSync(path.join(cr, f), path.join(report.backup || this.path(id), f)); report.crashReport = path.join(report.backup || this.path(id), f); } } catch (_) {}
+      } else if (!changed && report.backup) {
+        // ничего не изменилось — копия не нужна
+        try { U.rmrf(report.backup); } catch (_) {} report.backup = '';
       }
+      report.verdict = report.rolledBack ? 'rolledback' : !changed ? (report.failed.length || report.after.length ? 'unchanged' : 'clean') : !report.after.length ? 'repaired' : 'partial';
       pushHist(this, id, summarize(report)); pruneBackups(this, id);
       return report;
     });
@@ -283,7 +234,7 @@ module.exports = Instances => {
     });
   };
   // Компактная запись для истории
-  const summarize = r => ({ time: r.time, before: r.before.length, after: r.after.length, fixed: r.fixed.map(x => ({ type: x.type, id: x.id, title: x.title, action: x.action, to: x.to, why: x.why })), failed: r.failed.map(x => ({ type: x.type, id: x.id, error: x.error })), rolledBack: r.rolledBack, backup: r.backup, notes: r.notes });
+  const summarize = r => ({ time: r.time, before: r.before.length, after: r.after.length, fixed: r.fixed.map(x => ({ type: x.type, id: x.id, title: x.title, action: x.action, to: x.to, why: x.why })), failed: r.failed.map(x => ({ type: x.type, id: x.id, error: x.error })), rolledBack: r.rolledBack, backup: r.backup, notes: r.notes, verdict: r.verdict });
 
   // Починить все сборки по очереди (не запуская игру); у каждой свой отчёт и своя копия
   P.repairAll = async function (onProgress) {
@@ -378,7 +329,11 @@ module.exports = Instances => {
     const st = this.store.settings, out = { fixed: [], failed: [] };
     if (st.preflight === false) return out;
     try {
-      const r = await withTimeout(this.smartRepair(id), 45000); if (r) { out.fixed.push(...r.fixed); out.failed.push(...r.failed); }
+      // Если есть что чинить — сначала точка восстановления (раньше авто-починка перед запуском менялась без копии)
+      if (this.repairPlan(id).length) { try { makeBackup(this, id, 'snap-', { reason: 'preflight' }); pruneBackups(this, id); } catch (_) {} }
+      // По таймауту движок получает сигнал остановки, иначе он продолжал бы менять моды уже во время запуска игры
+      const tok = { stop: false}, run = this.smartRepair(id, { cancel: tok });
+      const r = await withTimeout(run, 45000); if (r) { out.fixed.push(...r.fixed); out.failed.push(...r.failed); } else tok.stop = true;
     } catch (_) {}
     try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: 'installed' }); } catch (_) {}
     if (out.fixed.length) this.emit('repair', { id, ...out });

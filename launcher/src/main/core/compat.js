@@ -26,6 +26,7 @@ function cmpVer(a, b) {
 // ---- Fabric / Quilt: предикаты версий («>=1.20 <1.21», «1.20.x», «~1.20.1», «*», массив = ИЛИ) ----
 function matchOne(pred, mc) {
   const p = String(pred).trim(); if (!p || p === '*') return true;
+  if (p.includes('||')) return p.split('||').some(x => matchOne(x, mc));          // «>=1.20 <1.20.2 || 1.21.x» — это ИЛИ, а не два условия сразу
   for (const part of p.split(/\s+/)) {
     let m;
     if (part === '*') continue;
@@ -69,8 +70,49 @@ function forgeMatch(range, mc) {
   });
 }
 
+// Диапазон версий зависимости Forge (Maven): «[1.0,2.0)», «[1.5,)»; пустой или без скобок — подойдёт любая
+function forgeVersionMatch(range, ver) {
+  const r = String(range || '').trim(); if (!r || r === '*' || !/[\[(]/.test(r)) return true;
+  return forgeMatch(r, ver);
+}
+
 // ---- чтение jar ----
-const SYSTEM = new Set(['minecraft', 'java', 'fabricloader', 'fabric-loader', 'quilt_loader', 'quilt-loader', 'forge', 'neoforge', 'fml', 'javafml', 'mixin']);
+const SYSTEM = new Set(['minecraft', 'java', 'fabricloader', 'fabric-loader', 'quilt_loader', 'quilt-loader', 'forge', 'neoforge', 'fml', 'javafml', 'lowcodefml', 'mclanguage', 'mixin']);
+// Какие моды принимает загрузчик: Fabric — fabric; Quilt — quilt и fabric; Forge/NeoForge — forge
+function inFamily(kind, loader) {
+  if (!loader || loader === 'vanilla') return true;
+  if (loader === 'fabric') return kind === 'fabric';
+  if (loader === 'quilt') return kind === 'quilt' || kind === 'fabric';
+  return kind === 'forge';
+}
+const noBom = s => String(s).replace(/^\uFEFF/, '');
+const lowerKeys = o => { const r = {}; for (const [k, v] of Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {})) r[String(k).toLowerCase()] = v; return r; };
+
+// mods.toml / neoforge.mods.toml: несколько [[mods]], зависимости у каждого мода свои ([[dependencies.<modId>]])
+function parseForgeToml(text) {
+  const blocks = []; let cur = null;
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.replace(/^\s+/, '');
+    const h = line.match(/^\[\[\s*([^\]]+?)\s*\]\]\s*(?:#.*)?$/);
+    if (h) { cur = { name: h[1].replace(/["']/g, ''), kv: {} }; blocks.push(cur); continue; }
+    if (line[0] === '[') { cur = null; continue; }
+    if (!cur) continue;
+    const m = line.match(/^([A-Za-z_][\w\-]*)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s#]+))/);
+    if (m) cur.kv[m[1]] = m[2] != null ? m[2] : m[3] != null ? m[3] : m[4];
+  }
+  const mods = [], deps = {};
+  for (const b of blocks) {
+    if (b.name === 'mods' && b.kv.modId) mods.push({ id: b.kv.modId, version: b.kv.version });
+    else if (b.name.startsWith('dependencies.') && b.kv.modId) {
+      const owner = b.name.slice('dependencies.'.length), k = b.kv;
+      // NeoForge: type = "required" (по умолчанию), Forge: mandatory = true
+      const required = k.type != null ? String(k.type).toLowerCase() === 'required' : k.mandatory != null ? String(k.mandatory) === 'true' : true;
+      (deps[owner] = deps[owner] || []).push({ id: k.modId, range: k.versionRange, required, side: String(k.side || 'BOTH').toUpperCase() });
+    }
+  }
+  return { mods, deps };
+}
+
 const jarMemo = new Map();   // путь|размер|время изменения -> разобранные метаданные (jar читается один раз, а не при каждой проверке)
 function readJar(file) {
   let key = ''; try { const st = fs.statSync(file); key = file + '|' + st.size + '|' + st.mtimeMs; } catch (_) { return { mods: [], provides: [] }; }
@@ -80,54 +122,74 @@ function readJar(file) {
   jarMemo.set(key, out); return out;
 }
 function readJarRaw(file) {
+  let z; try { z = U.readZip(fs.readFileSync(file)); } catch (_) { return { mods: [], provides: [] }; }
+  return parseZip(z, 0);
+}
+// Разбор одного jar. Вложенные jar (META-INF/jars, META-INF/jarjar) тоже читаются: их моды считаются «имеющимися» (provides),
+// иначе зависимость, которая лежит внутри самого мода, ложно считалась бы недостающей.
+function parseZip(z, depth) {
   const out = { mods: [], provides: [] };
-  let z; try { z = U.readZip(fs.readFileSync(file)); } catch (_) { return out; }
   let b;
   try {
     if ((b = z.read('fabric.mod.json'))) {
-      const j = JSON.parse(b.toString('utf8').replace(/^\uFEFF/, '')), d = j.depends || {};
-      out.mods.push({ kind: 'fabric', id: String(j.id || '').toLowerCase(), version: j.version, name: j.name || j.id, mc: d.minecraft == null ? null : d.minecraft, loaderPred: d.fabricloader != null ? d.fabricloader : d['fabric-loader'], javaPred: d.java != null ? d.java : null, breaks: j.breaks || {},
+      const j = JSON.parse(noBom(b.toString('utf8'))), d = j.depends || {};
+      out.mods.push({ kind: 'fabric', id: String(j.id || '').toLowerCase(), version: j.version, name: j.name || j.id, mc: d.minecraft == null ? null : d.minecraft, loaderPred: d.fabricloader != null ? d.fabricloader : d['fabric-loader'], javaPred: d.java != null ? d.java : null, breaks: lowerKeys(j.breaks),
         deps: Object.keys(d).filter(k => !SYSTEM.has(k.toLowerCase())).map(k => ({ id: k.toLowerCase(), pred: d[k] })) });
       for (const p of j.provides || []) out.provides.push(String(typeof p === 'string' ? p : p && p.id).toLowerCase());
     } else if ((b = z.read('quilt.mod.json'))) {
-      const q = JSON.parse(b.toString('utf8').replace(/^\uFEFF/, '')), l = q.quilt_loader || {}, deps = (l.depends || []).map(x => typeof x === 'string' ? { id: x, versions: '*' } : x);
+      const q = JSON.parse(noBom(b.toString('utf8'))), l = q.quilt_loader || {}, deps = (l.depends || []).map(x => typeof x === 'string' ? { id: x, versions: '*' } : x);
       const mcd = deps.find(x => x && String(x.id).toLowerCase() === 'minecraft');
       out.mods.push({ kind: 'quilt', id: String(l.id || '').toLowerCase(), version: l.version, name: (l.metadata || {}).name || l.id, mc: mcd ? (mcd.versions == null ? null : mcd.versions) : null,
         deps: deps.filter(x => x && x.id && !SYSTEM.has(String(x.id).toLowerCase()) && !x.optional).map(x => ({ id: String(x.id).toLowerCase(), pred: x.versions == null ? '*' : x.versions })) });
       for (const p of l.provides || []) out.provides.push(String(typeof p === 'string' ? p : p && p.id).toLowerCase());
     }
     for (const n of ['META-INF/neoforge.mods.toml', 'META-INF/mods.toml']) if ((b = z.read(n))) {
-      const t = b.toString('utf8'), id = ((t.match(/^\s*modId\s*=\s*"([^"]+)"/m)) || [])[1];
-      if (!id) continue;
-      // блок зависимости от minecraft: [[dependencies.<id>]] … modId="minecraft" … versionRange="…"
-      let mcRange = null;
-      for (const blk of t.split(/\[\[dependencies\.[^\]]+\]\]/).slice(1)) {
-        if (/modId\s*=\s*"minecraft"/.test(blk)) { const r = blk.match(/versionRange\s*=\s*"([^"]*)"/); if (r) mcRange = r[1]; break; }
+      const t = parseForgeToml(noBom(b.toString('utf8')));
+      let manifest = null;   // версия мода часто задана плейсхолдером «${file.jarVersion}» — тогда берём её из манифеста
+      const ver = v => {
+        if (v && !/^\$\{/.test(v)) return v;
+        if (manifest == null) { try { manifest = ((noBom((z.read('META-INF/MANIFEST.MF') || Buffer.alloc(0)).toString('utf8'))).match(/^Implementation-Version:\s*(\S+)/m) || [])[1] || ''; } catch (_) { manifest = ''; } }
+        return manifest || undefined;
+      };
+      for (const mm of t.mods) {
+        const dl = t.deps[mm.id] || [], mcDep = dl.find(d => d.id.toLowerCase() === 'minecraft');
+        out.mods.push({ kind: 'forge', id: mm.id.toLowerCase(), version: ver(mm.version), name: mm.id, mc: mcDep ? mcDep.range || null : null,
+          deps: dl.filter(d => d.required && d.side !== 'SERVER' && !SYSTEM.has(d.id.toLowerCase())).map(d => ({ id: d.id.toLowerCase(), pred: d.range, forge: true })) });
       }
-      out.mods.push({ kind: 'forge', id: id.toLowerCase(), version: ((t.match(/^\s*version\s*=\s*"([^"$]+)"/m)) || [])[1], name: id, mc: mcRange, deps: [] });
       break;
     }
   } catch (_) {}
+  if (depth < 2) {
+    let n = 0;
+    for (const en of z.entries) {
+      if (n >= 40) break;
+      if (!/^META-INF\/(jars|jarjar)\/[^\/]+\.jar$/i.test(en.name) || en.usize > 64 * 1048576) continue;
+      n++;
+      try { const sub = parseZip(U.readZip(z.data(en)), depth + 1); for (const m of sub.mods) if (m.id) out.provides.push(m.id); out.provides.push(...sub.provides); } catch (_) {}
+    }
+  }
   return out;
 }
 
 // Проверка папки mods. Возвращает { problems, mods }.
-//   problems: { type:'wrongmc'|'missing'|'dup', id, file, name, need, by, byFile }
+//   problems: { type:'wrongmc'|'loaderver'|'javaver'|'conflict'|'depver'|'missing'|'dup', id, file, name, need, by, byFile }
 function scan(dir, mcv, loader, ctx = {}) {
   const problems = [], files = [];
   let names = []; try { names = fs.readdirSync(dir).filter(f => /\.jar$/i.test(f)); } catch (_) {}   // отключённые (.disabled) не проверяем
   for (const f of names) files.push({ file: f, ...readJar(path.join(dir, f)) });
+  // Если в jar есть моды для нашего загрузчика, чужие (мультилоадерные jar) не учитываем
+  const mine = x => { const fam = x.mods.filter(m => inFamily(m.kind, loader)); return fam.length ? fam : x.mods; };
   const have = new Map(), provided = new Set(); let hasFabricApi = false;
-  for (const x of files) for (const m of x.mods) {
+  for (const x of files) for (const m of mine(x)) {
     (have.get(m.id) || have.set(m.id, []).get(m.id)).push({ file: x.file, version: m.version, mod: m }); provided.add(m.id);
     if (m.id === 'fabric-api') hasFabricApi = true;
   }
   for (const x of files) for (const p of x.provides) provided.add(p);
-  for (const x of files) for (const m of x.mods) {
+  for (const x of files) for (const m of mine(x)) {
     const ok = m.kind === 'forge' ? forgeMatch(m.mc, mcv) : fabricMatch(m.mc, mcv);
     if (!ok) { problems.push({ type: 'wrongmc', id: m.id, file: x.file, name: m.name, need: Array.isArray(m.mc) ? m.mc.join(' | ') : String(m.mc) }); continue; }
-    // загрузчик: мод требует более свежий Fabric Loader, чем установлен
-    if (m.kind === 'fabric' && ctx.loaderVersion && m.loaderPred != null && !fabricMatch(m.loaderPred, ctx.loaderVersion)) {
+    // загрузчик: мод требует более свежий Fabric Loader, чем установлен (на Quilt версия загрузчика другая — не сравниваем)
+    if (m.kind === 'fabric' && loader !== 'quilt' && ctx.loaderVersion && m.loaderPred != null && !fabricMatch(m.loaderPred, ctx.loaderVersion)) {
       problems.push({ type: 'loaderver', id: m.id, file: x.file, name: m.name, need: [].concat(m.loaderPred).join(' | '), have: ctx.loaderVersion }); continue;
     }
     // Java: мод требует более новую Java
@@ -136,18 +198,20 @@ function scan(dir, mcv, loader, ctx = {}) {
     }
     // конфликты: мод объявил, что ломается с другим установленным модом (breaks)
     if (m.kind === 'fabric') for (const [bid, bp] of Object.entries(m.breaks || {})) {
-      const other = (have.get(bid.toLowerCase()) || []).find(o => o.version && fabricMatch(bp, o.version));
-      if (other && other.file !== x.file) problems.push({ type: 'conflict', id: m.id, file: x.file, name: m.name, with: bid.toLowerCase(), withFile: other.file, withVersion: other.version, need: [].concat(bp).join(' | ') });
+      const other = (have.get(bid) || []).find(o => o.version && fabricMatch(bp, o.version));
+      if (other && other.file !== x.file) problems.push({ type: 'conflict', id: m.id, file: x.file, name: m.name, with: bid, withFile: other.file, withVersion: other.version, need: [].concat(bp).join(' | ') });
     }
-    if (m.kind === 'fabric' || m.kind === 'quilt') for (const d of m.deps) {
+    if (!inFamily(m.kind, loader)) continue;                                  // мод чужого загрузчика не загрузится совсем — зависимости ему не проверяем
+    for (const d of m.deps) {
       if (provided.has(d.id)) {
         const cur = (have.get(d.id) || [])[0];
-        if (cur && cur.version && /^\d/.test(String(cur.version)) && d.pred != null && !fabricMatch(d.pred, cur.version) && !problems.some(p => p.type === 'depver' && p.id === d.id && p.byFile === x.file))
-          problems.push({ type: 'depver', id: d.id, by: m.id, byFile: x.file, name: m.name, need: [].concat(d.pred).join(' | '), have: cur.version, file: cur.file });
+        const bad = cur && cur.version && /^\d/.test(String(cur.version)) && d.pred != null && !(d.forge ? forgeVersionMatch(d.pred, cur.version) : fabricMatch(d.pred, cur.version));
+        if (bad && !problems.some(p => p.type === 'depver' && p.id === d.id && p.byFile === x.file))
+          problems.push({ type: 'depver', id: d.id, by: m.id, byFile: x.file, name: m.name, need: [].concat(d.pred).join(' | '), have: cur.version, file: cur.file, soft: !!d.forge });
         continue;
       }
       if (hasFabricApi && /^fabric-/.test(d.id)) continue;               // модули Fabric API лежат внутри fabric-api.jar
-      if (!problems.some(p => p.type === 'missing' && p.id === d.id && p.byFile === x.file)) problems.push({ type: 'missing', id: d.id, by: m.id, byFile: x.file, name: m.name });
+      if (!problems.some(p => p.type === 'missing' && p.id === d.id && p.byFile === x.file)) problems.push({ type: 'missing', id: d.id, by: m.id, byFile: x.file, name: m.name, soft: !!d.forge });
     }
   }
   for (const [id, arr] of have) {
@@ -157,4 +221,4 @@ function scan(dir, mcv, loader, ctx = {}) {
   return { problems, mods: files };
 }
 
-module.exports = { cmpVer, fabricMatch, forgeMatch, readJar, scan, SYSTEM };
+module.exports = { cmpVer, fabricMatch, forgeMatch, forgeVersionMatch, parseForgeToml, inFamily, readJar, scan, SYSTEM };
