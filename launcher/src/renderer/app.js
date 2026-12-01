@@ -18,6 +18,10 @@ const P = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
 
 const S = { settings: { lang: 'en', theme: 'dark', accent: '#4ade80' }, accounts: [], instances: [], view: 'home', instId: null, tab: 'mods', target: null, logs: {}, tasks: {}, site: '', catalog: { type: 'mod', q: '', loader: '', version: '', res: null, busy: false, page: 0, src: 'modrinth', hasNext: false }, popular: null, mcv: null, heads: {}, skins: null, skinSaved: null, skView: 'front' };
+// Причина, по которой автоисправление не тронуло мод или не смогло его исправить (коды из repair.js)
+const ERR_TEXT = { ru: { offline: 'нет интернета', protected: 'библиотека, на ней держатся другие моды', limit: 'слишком много отключений — остановлено', unconfirmed: 'только упомянут в отчёте — не отключён', missing: 'зависимость не найдена', depver: 'версия зависимости не подходит', nofix: 'исправить не удалось' },
+  en: { offline: 'offline', protected: 'library other mods depend on', limit: 'too many disables — stopped', unconfirmed: 'only named in the report — left enabled', missing: 'dependency not found', depver: 'dependency version does not fit', nofix: 'could not be fixed' } };
+const repairErr = c => { const m = ERR_TEXT[S.settings.lang] || ERR_TEXT.en; return m[c] || ''; };
 const adv = () => S.settings.uiMode === 'advanced';
 const t = k => ((LANGS[S.settings.lang] || LANGS.en).t[k]) || LANGS.en.t[k] || k;
 const bdesc = b => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? b.desc : (b.descEn || b.desc);   // описание сборки SA: русское для ru/uk, иначе английское
@@ -820,7 +824,7 @@ function crashModal(d) {
   const act = x => ({ installed: t('aInstalled'), updated: t('aUpdated'), disabled: t('aDisabled') + (x.why ? ' (' + t('aWhy') + ' ' + x.why + ')' : ''), replaced: t('aReplaced') + (x.to ? ' → ' + x.to : '') }[x.action] || (x.action === 'memory' ? `${t('aMem')} ${x.value} MB` : x.action));
   modal(`<h2>⚠ ${esc(t('crashT'))} — ${esc(i.name)}</h2>
   ${d.fixed.length ? `<label class="lab" style="margin-top:0">✓ ${esc(t('crashFixed'))}</label>${d.fixed.map(x => `<div class="row sm" style="padding:3px 0">${ic('check')}${x.action === 'memory' ? '' : `<b>${esc(ttl(x))}</b> — `}${esc(act(x))}</div>`).join('')}` : ''}
-  ${d.failed.length ? `<label class="lab">${esc(t('crashNoFix'))}</label>${d.failed.map(x => `<div class="row sm mu" style="padding:3px 0">✕ ${esc(x.id)}${x.type ? ' (' + esc(x.type) + ')' : ''}</div>`).join('')}` : ''}
+  ${d.failed.length ? `<label class="lab">${esc(t('crashNoFix'))}</label>${d.failed.map(x => `<div class="row sm mu" style="padding:3px 0">✕ ${esc(x.id)}${x.type ? ' (' + esc(x.type) + ')' : ''}${repairErr(x.error) ? ' — ' + esc(repairErr(x.error)) : ''}</div>`).join('')}` : ''}
   ${!d.problems.length ? `<p class="mu">${esc(t('crashNone'))}</p>` : ''}
   <div class="foot"><button class="btn" data-close>${esc(t('cancel'))}</button>${d.fixed.length ? `<button class="btn p" data-fixplay="${esc(d.id)}">${ic('play')}${esc(t('fixAgain'))}</button>` : ''}</div>`);
 }

@@ -46,9 +46,9 @@ function analyze(text) {
     const mx = line.match(/(?:Mixin|mixin)[^\n]*?from mod ([a-z0-9_.\-]+)/i) || line.match(/\[([a-z0-9_.\-]+)\.mixins?\.json[^\]]*\][^\n]*?(?:failed|Error)/i);
     if (mx) add({ type: 'suspect', id: mx[1] });
   }
-  // «Suspected Mods» в crash-report
+  // «Suspected Mods» в crash-report: слабое подозрение (weak) — мод только назван в отчёте, это не доказательство вины
   const sm = text.match(/Suspected Mods?:\s*\n((?:[ \t]+.+\n?)+)/);
-  if (sm) for (const l of sm[1].split('\n')) { const m = l.match(/\(([a-z0-9_.\-]+)\)/i); if (m && !SKIP.has(clean(m[1]))) add({ type: 'suspect', id: m[1] }); }
+  if (sm) for (const l of sm[1].split('\n')) { const m = l.match(/\(([a-z0-9_.\-]+)\)/i); if (m && !SKIP.has(clean(m[1]))) add({ type: 'suspect', id: m[1], weak: true }); }
   if (/duplicate (mod|mods)|Duplicate mod/i.test(text)) add({ type: 'dup', id: 'dup' });
   if (/OutOfMemoryError|GC overhead limit|Java heap space/.test(text)) add({ type: 'oom', id: 'oom' });
   if (/Could not reserve enough space|Invalid maximum heap size|Could not create the Java Virtual Machine/.test(text)) add({ type: 'xmx', id: 'xmx' });

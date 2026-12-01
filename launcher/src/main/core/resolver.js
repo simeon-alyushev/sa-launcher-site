@@ -20,11 +20,11 @@ function loaderVersionOf(inst) {
 function ctxOf(inst, java) { return { mc: inst.mc, loader: inst.loader, loaderVersion: loaderVersionOf(inst), java: java || null }; }
 // Проверка скачанного jar по его собственным метаданным. Если метаданных нет (не Fabric/Quilt/Forge) — не блокируем.
 function verifyJar(file, ctx) {
-  const m = Compat.readJar(file).mods[0];
+  const mods = Compat.readJar(file).mods, m = mods.find(x => Compat.inFamily(x.kind, ctx.loader)) || mods[0];
   if (!m) return { ok: true, nometa: true };
   const ok = m.kind === 'forge' ? Compat.forgeMatch(m.mc, ctx.mc) : Compat.fabricMatch(m.mc, ctx.mc);
   if (!ok) return { ok: false, reason: 'minecraft ' + [].concat(m.mc).join(' | '), mod: m };
-  if (m.kind === 'fabric' && ctx.loaderVersion && m.loaderPred != null && !Compat.fabricMatch(m.loaderPred, ctx.loaderVersion)) return { ok: false, reason: 'fabric-loader ' + [].concat(m.loaderPred).join(' | '), mod: m };
+  if (m.kind === 'fabric' && ctx.loader !== 'quilt' && ctx.loaderVersion && m.loaderPred != null && !Compat.fabricMatch(m.loaderPred, ctx.loaderVersion)) return { ok: false, reason: 'fabric-loader ' + [].concat(m.loaderPred).join(' | '), mod: m };
   if (m.kind === 'fabric' && ctx.java && m.javaPred != null && !Compat.fabricMatch(m.javaPred, String(ctx.java))) return { ok: false, reason: 'java ' + [].concat(m.javaPred).join(' | '), mod: m };
   return { ok: true, mod: m };
 }

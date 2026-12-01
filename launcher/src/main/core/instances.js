@@ -209,14 +209,9 @@ class Instances {
     } catch (_) { return ''; }
   }
   async handleCrash(id, log, since) {
-    const i = this.read(id);
     const problems = Crash.analyze(log + '\n' + this.latestCrashReport(id, since));
     const info = { id, problems, fixed: [], failed: [], auto: this.store.settings.autoFix !== false };
-    if (!problems.length) {
-      // в логе причина не найдена — всё равно сверяем моды с версией игры (не та версия Minecraft — частая причина вылета)
-      if (info.auto) { const r = await this.smartRepair(id).catch(() => null); if (r && (r.fixed.length || r.failed.length)) Object.assign(info, { fixed: r.fixed, failed: r.failed }); }
-      this.emit('crash', info); return info;
-    }
+    // Даже если причина в логе не найдена, моды сверяются с версией игры (не та версия Minecraft — частая причина вылета)
     if (info.auto) Object.assign(info, await this.fixProblems(id, problems));
     this.emit('crash', info); return info;
   }
@@ -232,53 +227,22 @@ class Instances {
   }
   disableFile(id, file) { if (!file.endsWith('.disabled')) { const d = this.contentDir(id, 'mod'); fs.renameSync(path.join(d, file), path.join(d, file + '.disabled')); } }
   async findProject(slugOrId) { try { return await MR.project(slugOrId); } catch (_) { return null; } }
+  // Исправление по списку проблем (из лога вылета или из окна проверки). Всё, что касается модов, делает единый движок repair.js
+  // (по одной проблеме, с предохранителями); здесь остаются только настройки самой сборки: память, загрузчик, Java.
   async fixProblems(id, problems) {
-    const fixed = [], failed = [];
-    // Проблемы с модами (не та версия Minecraft, нет зависимости, дубли) чинит умный ремонт: ищет подходящую версию или замену, а не просто отключает
-    const SMART = ['wrongmc', 'dup', 'depver', 'loaderver', 'conflict', 'javaver'];
-    if (problems.some(p => ['missing', 'wrong', ...SMART].includes(p.type))) {
-      const r = await this.smartRepair(id).catch(e => ({ fixed: [], failed: [{ type: 'repair', id: 'repair', error: e.message }] }));
-      fixed.push(...r.fixed); failed.push(...r.failed);
-      problems = problems.filter(p => !SMART.includes(p.type) && !(['missing', 'wrong'].includes(p.type) && r.fixed.some(f => f.id === p.id || f.why === p.id)));
-    }
-    const i = this.read(id); const idx = this.modIndex(id);
+    const MODS = ['missing', 'wrong', 'wrongmc', 'suspect', 'dup', 'depver', 'loaderver', 'conflict', 'javaver'];
+    const fixed = [], failed = [], i = this.read(id);
+    const r = await this.smartRepair(id, { extra: problems.filter(p => MODS.includes(p.type)) }).catch(e => ({ fixed: [], failed: [{ type: 'repair', id: 'repair', error: e.message }] }));
+    fixed.push(...r.fixed); failed.push(...r.failed);
     for (const p of problems) {
       try {
-        if (p.type === 'missing' || p.type === 'wrong') {
-          const proj = await this.findProject(p.id);
-          if (!proj) throw new Error('not found');
-          const old = (idx[p.id] || []).map(x => x.file);
-          await this.installProject(id, proj.id);
-          // убираем старую версию того же мода
-          const cur = this.meta(id); const keep = new Set(Object.entries(cur).filter(([k, m]) => m.project_id === proj.id).map(([k]) => k.split('/')[1]));
-          const dir = this.contentDir(id, 'mod'); const newest = [...keep].sort((a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs)[0];
-          for (const f of old) if (f !== newest && U.exists(path.join(dir, f))) this.trashFile(id, f, 'replaced');
-          fixed.push({ ...p, action: p.type === 'missing' ? 'installed' : 'updated', title: proj.title });
-        } else if (p.type === 'wrongmc') {
-          const files = idx[p.id] || []; files.forEach(x => this.disableFile(id, x.file));
-          if (!files.length) throw new Error('nofile'); fixed.push({ ...p, action: 'disabled' });
-        } else if (p.type === 'suspect') {
-          const files = idx[p.id] || []; if (!files.length) throw new Error('nofile');
-          // сперва пробуем обновить мод до версии, подходящей под сборку, иначе отключаем
-          let done = false; const proj = await this.findProject(p.id);
-          if (proj) { try { const list = await MR.versions(proj.id, { loaders: modLoaders(i.loader), game_versions: [i.mc] }); const best = list.length && MR.best(list); const cur = (this.meta(id)['mod/' + files[0].file.replace(/\.disabled$/, '')] || {}).version_id; if (best && best.id !== cur) { await this.installProject(id, proj.id, best.id); files.forEach(x => fs.rmSync(path.join(this.contentDir(id, 'mod'), x.file), { force: true })); done = true; fixed.push({ ...p, action: 'updated', title: proj.title }); } } catch (_) {} }
-          if (!done) { files.forEach(x => this.disableFile(id, x.file)); fixed.push({ ...p, action: 'disabled' }); }
-        } else if (p.type === 'dup') {
-          const seen = {}; const dir = this.contentDir(id, 'mod'); let n = 0;
-          for (const [mid, arr] of Object.entries(idx)) if (arr.length > 1) arr.slice().sort((a, b) => fs.statSync(path.join(dir, b.file)).mtimeMs - fs.statSync(path.join(dir, a.file)).mtimeMs).slice(1).forEach(x => { this.disableFile(id, x.file); n++; });
-          if (!n) throw new Error('none'); fixed.push({ ...p, action: 'disabled' });
-        } else if (p.type === 'oom') {
+        if (p.type === 'oom') {
           const cur = i.memory || this.store.settings.memory || 4096; const next = Math.min(Math.max(cur + 2048, 4096), Math.max(4096, Math.floor(U.totalMemMB() * 0.6)));
           if (next <= cur) throw new Error('max'); const j = this.read(id); j.memory = next; this.write(j); fixed.push({ ...p, action: 'memory', value: next });
         } else if (p.type === 'xmx') {
           const j = this.read(id); j.memory = 2048; this.write(j); fixed.push({ ...p, action: 'memory', value: 2048 });
         } else if (p.type === 'loader' || p.type === 'java') { failed.push(p); }
-      } catch (e) {
-        // поставить нужный мод/версию не вышло (под эту версию игры его нет) — отключаем мод, которому он нужен, чтобы игра запустилась
-        const by = p.by && idx[String(p.by).toLowerCase()];
-        if ((p.type === 'missing' || p.type === 'wrong') && by && by.length) { by.forEach(x => this.disableFile(id, x.file)); fixed.push({ type: p.type, id: String(p.by), action: 'disabled', why: p.id }); }
-        else failed.push({ ...p, error: e.message });
-      }
+      } catch (e) { failed.push({ ...p, error: e.message }); }
     }
     return { fixed, failed };
   }
