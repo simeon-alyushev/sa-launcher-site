@@ -65,4 +65,25 @@ jobs:
         run: |
           for i in 1 2; do
             ${{ matrix.cmd }} && exit 0
-            echo "Build attempt $i
+            echo "Build attempt $i failed"
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sa-launcher-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: always() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: ls -la artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
