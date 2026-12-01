@@ -255,6 +255,60 @@ module.exports = Instances => {
     });
   };
 
+
+  // ---------- проверка запуском: «починено» только если игра правда запустилась ----------
+  // Игра запускается по-настоящему. Успех — дошла до главного меню (в логе «Sound engine started» и т. п.) и ещё несколько секунд жива,
+  // либо просто прожила okAliveMs без вылета (старые версии не пишут маркеров). Вылет раньше — неуспех, причина берётся из лога.
+  const MENU = /Sound engine started|OpenAL initialized|Created: \d+x\d+x\d+ minecraft:textures\/atlas|Narrator library for x64 successfully loaded/;
+  P.launchProbe = function (id, o = {}) {
+    const settle = o.settleMs != null ? o.settleMs : 6000, alive = o.aliveMs != null ? o.aliveMs : 75000;
+    return new Promise(resolve => {
+      let done = false, t1 = null, t2 = null;
+      const finish = r => { if (done) return; done = true; clearTimeout(t1); clearTimeout(t2); resolve(r); };
+      const kill = () => { try { this.stop(id); } catch (_) {} };
+      const probe = {
+        onLine: l => { if (!t1 && MENU.test(l)) t1 = setTimeout(() => { kill(); finish({ ok: true, why: 'menu' }); }, settle); },
+        onExit: (code, text) => finish(t1 && code === 0 ? { ok: true, why: 'menu' } : { ok: false, code, text })
+      };
+      t2 = setTimeout(() => { kill(); finish({ ok: true, why: 'alive' }); }, alive);
+      Promise.resolve(this.play(id, undefined, { force: true, noPreflight: true, probe })).then(r => {
+        if (r && r.blocked) finish({ ok: false, error: 'blocked' });
+        else if (r === undefined && !this.running.has(id)) finish({ ok: false, error: 'busy' });
+      }).catch(e => finish({ ok: false, error: e.message || 'error' }));
+    });
+  };
+  const waitStopped = async (inst, id) => { for (let n = 0; n < 60 && inst.running.has(id); n++) await U.sleep(250); };
+  const Crash = require('./crash');
+  // Починить и проверить запуском. Если игра так и не запустилась — всё возвращается как было и показывается причина.
+  P.repairVerified = async function (id, o = {}) {
+    const step = (key, round) => { try { o.onStep && o.onStep({ key, round }); } catch (_) {} };
+    if (this.running.has(id)) throw new Error('busy');
+    const probe = o.probe || (x => this.launchProbe(x, o));
+    const pre = this._bk.makeBackup(this, id, 'repair-', { reason: 'verify' });
+    step('repair', 0);
+    const report = await this.repairInstance(id, { skipPrepare: o.skipPrepare });
+    report.launches = []; report.cause = [];
+    const rounds = o.rounds || 3; let last = null;
+    for (let round = 1; round <= rounds; round++) {
+      step('launch', round);
+      const p = await probe(id); await waitStopped(this, id);
+      report.launches.push({ round, ok: !!p.ok, why: p.why || '', error: p.error || '', code: p.code });
+      if (p.ok) { report.verdict = 'verified'; if (!report.rolledBack && pre && !report.backup && !report.fixed.length) U.rmrf(pre); return report; }
+      if (p.error) { report.verdict = 'launchError'; report.launchError = p.error; return report; }       // проверить не удалось (нет аккаунта и т. п.) — починка остаётся как есть
+      last = Crash.analyze(p.text || ''); report.cause = last.map(x => ({ type: x.type, id: x.id, by: x.by }));
+      if (round === rounds || !last.some(x => x.type !== 'suspect' || !x.weak)) break;
+      step('fix', round);
+      const fx = await this.fixProblems(id, last);
+      report.fixed.push(...fx.fixed); report.failed.push(...fx.failed);
+      if (!fx.fixed.length) break;                                                                        // исправить нечем — вторая попытка бессмысленна
+    }
+    // игра не запустилась: возвращаем моды, какими они были до починки
+    if (pre) { try { this._bk.restoreMods(this, id, pre); report.rolledBack = true; await this.content(id, 'mod').catch(() => {}); } catch (e) { report.notes.push('restore: ' + e.message); } }
+    report.verdict = 'launchFailed';
+    this._bk.pushHist(this, id, { time: Date.now(), before: report.before.length, after: report.after.length, fixed: [], failed: report.failed.map(x => ({ type: x.type, id: x.id, error: x.error })), rolledBack: report.rolledBack, backup: pre, notes: ['launchFailed'], verdict: 'launchFailed' });
+    return report;
+  };
+
   // ---------- OptiFine вместо Sodium/Iris (только Fabric через OptiFabric) ----------
   P.optifineRoute = async function (id) {
     const i = this.read(id);
