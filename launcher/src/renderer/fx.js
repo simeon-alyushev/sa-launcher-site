@@ -42,26 +42,26 @@ const SAFx = (() => {
     cx.restore(); const r = SUN_R, d = cx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);   // диск насыщенный и с контурной каймой: виден и на светлом фоне
     d.addColorStop(0, '#fff7c6'); d.addColorStop(.55, '#ffcf3f'); d.addColorStop(1, '#ff9a1a');
     cx.beginPath(); cx.arc(x, y, r, 0, 6.28); cx.fillStyle = d; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = 'rgba(214,105,8,.65)'; cx.stroke();
-    for (const p of old) { SAField.push(p, dt, .8, 1.6); p.y -= .25 * p.s * k; p.x += Math.sin(T + p.p) * .3 * k; if (p.y < -10) { p.y = H + 10; p.x = R(0, W); } cx.beginPath(); cx.arc(p.x, p.y, 1.5 + p.s * 2, 0, 6.28); cx.fillStyle = `rgba(255,190,70,${.2 + .3 * p.s})`; cx.fill(); }
+    for (const p of old) { SAField.push(p, dt, 1.2, 3); p.y -= .25 * p.s * k; p.x += Math.sin(T + p.p) * .3 * k; if (p.y < -10) { p.y = H + 10; p.x = R(0, W); } cx.beginPath(); cx.arc(p.x, p.y, 1.5 + p.s * 2, 0, 6.28); cx.fillStyle = `rgba(255,190,70,${.2 + .3 * p.s})`; cx.fill(); }
   }
   function oldFall(m, dt) {
     const k = dt * 60, wind = SAWind.speed(SAWind.now()), boost = SAWind.boost;   // общий ветер: фон и панель дуют синхронно
     for (const p of old) {
       if (m === 'cold') {   // круглые мягкие снежинки трёх размеров: ближние крупнее и быстрее
-        const d = p.s; p.y += (.5 + d * 1.1) * k * (1 + boost * .5); p.x += (Math.sin(T + p.p) * 8 + wind * (.25 + d * .6)) * dt; SAField.push(p, dt, 2, 1.1);
+        const d = p.s; p.y += (.5 + d * 1.1) * k * (1 + boost * .5); p.x += (Math.sin(T + p.p) * 8 + wind * (.25 + d * .6)) * dt; SAField.push(p, dt, 2.6, 3.2);
         cx.globalAlpha = A * (.35 + .5 * d); SAArt.drawFlake(cx, p.s < .55 ? 0 : p.s < .75 ? 1 : p.s < .9 ? 2 : 3, p.x, p.y);
         if (p.y > H + 10) { p.y = -10; p.x = R(0, W); } else if (p.x > W + 30) p.x = -30; else if (p.x < -30) p.x = W + 30; continue;
       }
       else if (m === 'spring') {
         // капля: скорость по глубине, наклон от общего ветра, след вдоль траектории, плавное проявление у верхнего края
         const vy = (560 + 520 * p.s) * dt, vx = wind * (.5 + p.s * .5) * dt;
-        p.y += vy; p.x += vx; SAField.push(p, dt, 2.8, 1.6);
+        p.y += vy; p.x += vx; SAField.push(p, dt, 3.2, 3);
         const fade = Math.min(1, (p.y + 40) / 80), len = (vy / dt) * .032;
         const g = cx.createLinearGradient(p.x, p.y, p.x - vx / vy * len, p.y - len); g.addColorStop(0, `rgba(170,215,255,${(.3 + .3 * p.s) * fade})`); g.addColorStop(1, 'rgba(170,215,255,0)');
         cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - vx / vy * len, p.y - len); cx.strokeStyle = g; cx.lineWidth = .8 + p.s * .8; cx.lineCap = 'round'; cx.stroke();
       }
       else {   // листья: вращение с переворотом, ветер сносит в сторону
-        p.y += (.8 + p.s * 1.2) * k; p.x += (Math.sin(T * 1.2 + p.p) * 24 + wind * 1.1) * dt; p.rot += (p.rv + wind * .01) * dt; p.rv += (p.rv0 - p.rv) * Math.min(1, dt * 1.3); SAField.push(p, dt, 2.2, .9, 1);
+        p.y += (.8 + p.s * 1.2) * k; p.x += (Math.sin(T * 1.2 + p.p) * 24 + wind * 1.1) * dt; p.rot += (p.rv + wind * .01) * dt; p.rv += (p.rv0 - p.rv) * Math.min(1, dt * 1.3); SAField.push(p, dt, 2.6, 2.3, 1);
         cx.globalAlpha = A * .9; SAArt.drawLeaf(cx, { x: p.x, y: p.y, rot: p.rot, ph: p.p, kind: p.kind, ci: p.ci, size: 26, sc: .55 + p.s * .75 }, T);
       }
       if (p.y > H + 30 || p.x < -40 || p.x > W + 40) { p.y = -30; p.x = R(0, W); }
