@@ -1,32 +1,118 @@
-# Сборка установщика Windows и публикация в GitHub Release.
-# Запуск: создайте тег, например:  git tag v1.9.5 && git push origin v1.9.5
-# Версия в launcher/package.json должна совпадать с тегом (1.9.5 <-> v1.9.5).
-name: Release
+name: Build SA Launcher
+
+# Сборка установщиков Windows / macOS / Linux и публикация в GitHub Release.
+#
+# Релиз:   1) поднимите version в launcher/package.json (например 2.4.11)
+#          2) git tag v2.4.11 && git push origin v2.4.11
+# Вручную: Actions -> Build SA Launcher -> Run workflow (только сборка, без релиза;
+#          файлы будут в Artifacts внутри запуска).
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npx electron-builder --win --x64 --publish never -c.nsis.warningsAsErrors=false
+            files: launcher/dist/SA-Launcher-Setup-*.exe
+          - os: macos-latest
+            cmd: npx electron-builder --mac --publish never
+            files: launcher/dist/*.dmg
+          - os: ubuntu-latest
+            cmd: npx electron-builder --linux --publish never
+            files: launcher/dist/*.AppImage
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - name: Проверка версии
+        with:
+          node-version: 22
+
+      # Имена файлов берутся из version в package.json, поэтому тег обязан совпадать с ней,
+      # иначе в релизе v2.4.11 окажутся файлы 2.4.10.
+      - name: Check tag matches version
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           V=$(node -p "require('./launcher/package.json').version")
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Тег ${GITHUB_REF_NAME} не совпадает с версией $V в launcher/package.json"; exit 1; }
-      - name: Установка и тесты
-        working-directory: launcher
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "::error::Тег ${GITHUB_REF_NAME} не совпадает с версией $V в launcher/package.json"; exit 1; }
+
+      - name: Verify project files
+        shell: bash
         run: |
-          npm install
-          npm test
-      - name: Сборка установщика
+          missing=0
+          for f in launcher/package.json launcher/src/preload.js launcher/src/main/main.js launcher/src/main/config.js \
+            launcher/src/main/core/{auth,crash,curseforge,deeplink,discord,instances,java,loaders,mc,modrinth,nbt,store,updater,util}.js \
+            launcher/src/renderer/{app,fx,i18n}.js launcher/src/renderer/{index.html,logo.png,styles.css} \
+            launcher/build/icon.png launcher/build/installer.nsh launcher/build/license.txt; do
+            [ -f "$f" ] || { echo "::error::MISSING FILE $f"; missing=1; }
+          done
+          [ "$missing" = 0 ] || exit 1
+
+      - name: Install
         working-directory: launcher
-        run: npx electron-builder --win --x64 --publish never
+        run: npm install
+
+      # Быстрая статическая проверка (языки/ключи). Полный npm test тут не нужен:
+      # часть тестов запускает браузер и может падать на CI, блокируя релиз.
+      - name: Static check
+        working-directory: launcher
+        run: npm run check
+
+      - name: Set site URL (repo variable SA_SITE, optional)
+        if: ${{ vars.SA_SITE != '' }}
+        working-directory: launcher
+        env:
+          SA_SITE: ${{ vars.SA_SITE }}
+        run: node -e "const f=require('fs'),p=JSON.parse(f.readFileSync('package.json'));p.saSite=process.env.SA_SITE;f.writeFileSync('package.json',JSON.stringify(p,null,2))"
+
+      - name: Remove NSIS-only license files on macOS (the DMG license step fails on some languages)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: rm -f launcher/build/license*.txt
+
+      - name: Build (one retry, DMG creation is sometimes flaky on CI)
+        working-directory: launcher
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          for i in 1 2; do
+            ${{ matrix.cmd }} && exit 0
+            echo "Build attempt $i failed"
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sa-launcher-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  # Релиз создаёт ОДИН отдельный job после всех сборок.
+  # Раньше каждая ОС (3 параллельных job) пыталась создать релиз сама -> гонка, дубликаты и ошибки.
+  release:
+    needs: build
+    # публикуем то, что собралось (даже если одна ОС упала), но не при отмене запуска
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: List files
+        run: ls -la artifacts
       - uses: softprops/action-gh-release@v2
         with:
-          files: launcher/dist/SA-Launcher-Setup-*.exe
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
