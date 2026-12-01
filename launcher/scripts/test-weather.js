@@ -72,12 +72,12 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
   console.log('  ✓ белка находит и грызёт орех (' + [...seen].join('→') + ')');
   // 6) реакция на курсор: лягушка (spring) отпрыгивает, краб убегает, белка убегает, кот просыпается и смотрит
   await theme('spring', 600); await page.evaluate(() => SAPane._t.clear());
-  let f = await page.evaluate(() => SAPane._t.add('frog', { at: .5 })); await wait(300); const f0 = (await ents()).find(e => e.type === 'frog');
+  let f = await page.evaluate(() => SAPane._t.add('frog', { at: .5, set: { trust: false } })); await wait(300); const f0 = (await ents()).find(e => e.type === 'frog');
   for (let i = 0; i < 8; i++) { await page.mouse.move(f.x + 45 - i * 2, f.y - 6 + i); await wait(50); }
   await wait(900); const f1 = (await ents()).find(e => e.type === 'frog'); assert(Math.abs(f1.x - f0.x) > 12 || f1.st === 'air', 'лягушка отпрыгнула от курсора: ' + f0.x + ' → ' + f1.x); assert(f1.x < f0.x + 3, 'в сторону от курсора');
-  await theme('warm', 600); await page.evaluate(() => SAPane._t.clear()); let c = await page.evaluate(() => SAPane._t.add('crab', { at: .5, set: { st: 'idle', tm: 9 } })); const c0 = (await ents()).find(e => e.type === 'crab').x;
+  await theme('warm', 600); await page.evaluate(() => SAPane._t.clear()); let c = await page.evaluate(() => SAPane._t.add('crab', { at: .5, set: { st: 'idle', tm: 9, trust: false } })); const c0 = (await ents()).find(e => e.type === 'crab').x;
   for (let i = 0; i < 10; i++) { await page.mouse.move(c.x + 50 - i * 2, c.y - 8); await wait(50); } await wait(800); const c1 = (await ents()).find(e => e.type === 'crab'); assert(c1.x < c0 - 8, 'краб убегает от курсора: ' + c0 + ' → ' + c1.x);
-  await theme('night', 600); await page.evaluate(() => SAPane._t.clear()); let k = await page.evaluate(() => SAPane._t.add('cat', { at: .5, set: { st: 'sleep', tm: 60 } })); await wait(200); assert.strictEqual((await ents()).find(e => e.type === 'cat').st, 'sleep');
+  await theme('night', 600); await page.evaluate(() => SAPane._t.clear()); let k = await page.evaluate(() => SAPane._t.add('cat', { at: .5, set: { st: 'sleep', tm: 60, trust: false } })); await wait(200); assert.strictEqual((await ents()).find(e => e.type === 'cat').st, 'sleep');
   await page.mouse.move(k.x + 160, k.y - 10); await wait(300); assert.strictEqual((await ents()).find(e => e.type === 'cat').st, 'sleep', 'далёкий курсор кота не будит');
   for (let i = 0; i < 40; i++) { await page.mouse.move(k.x + 40 + (i % 2) * 8, k.y - 12); await wait(60); } const cs = (await ents()).find(e => e.type === 'cat').st; assert(cs !== 'sleep', 'кот проснулся, когда курсор рядом: ' + cs);
   console.log('  ✓ звери реагируют на курсор (лягушка, краб, кот)');
@@ -113,6 +113,31 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
     }
     await theme('cold', 600); await page.evaluate(() => SAPane._t.clear());
     console.log('  ✓ зверей можно брать, носить и бросать (лягушка, белка, краб, кот)');
+  }
+
+  // 6e) гладить зверей: доверчивые не убегают, под курсором без нажатия появляются сердечки; недоверчивые убегают как раньше
+  {
+    for (const [th, type] of [['night', 'cat'], ['spring', 'frog'], ['autumn', 'squirrel'], ['warm', 'crab']]) {
+      await theme(th, 600); await page.evaluate(() => SAPane._t.clear());
+      const a = await page.evaluate(([t]) => SAPane._t.add(t, { at: .5, set: { st: 'idle', tm: 30, trust: true, jt: 1e9 } }), [type]); await wait(250);
+      const e0 = (await ents()).find(q => q.type === type); await page.mouse.move(e0.x - 40, e0.y - 12); await wait(60);
+      for (let i = 0; i < 40; i++) { await page.mouse.move(e0.x - 14 + (i % 2) * 28, e0.y - 14 + (i % 3) * 3); await wait(30); }
+      const h = await page.evaluate(() => SAPane.debug().hearts), e1 = (await ents()).find(q => q.type === type);
+      assert(h >= 2, type + ': при поглаживании идут сердечки: ' + h); assert(Math.abs(e1.x - e0.x) < 10 && e1.st !== 'air', type + ': доверчивый зверь не убегает: ' + e0.x + ' → ' + e1.x + ' ' + e1.st);
+      // с зажатой кнопкой это не «погладить» (это захват), без движения — сердечек нет
+      await page.mouse.move(e0.x + 300, e0.y - 100); await wait(1800); const h2 = await page.evaluate(() => SAPane.debug().hearts); assert(h2 === 0, type + ': сердечки исчезают, когда курсор ушёл: ' + h2);
+    }
+    console.log('  ✓ зверей можно гладить: сердечки, доверчивые не убегают');
+  }
+  // 6f) курсор сметает наносы целиком: ничего не остаётся «приклеенным»
+  {
+    for (const th of ['cold', 'spring', 'autumn', 'warm']) {
+      await theme(th, 600); await page.evaluate(() => { SAPane._t.clear(); SAPane._t.fill(5); }); await wait(150);
+      const before = await page.evaluate(() => SAPane.debug().acc); assert(before > 100, th + ': есть что сметать: ' + before);
+      for (let row = 0; row < 8; row++) for (let i = 0; i < 40; i++) { await page.mouse.move(60 + i * 29 * (row % 2 ? -1 : 1) + (row % 2 ? 1160 : 0), 70 + row * 100 + Math.sin(i / 3) * 20); await wait(7); }
+      const after = await page.evaluate(() => SAPane.debug().acc); assert(after < before * .35, th + ': наносы сметены мышью (' + before + ' → ' + after + ')');
+    }
+    console.log('  ✓ мышь сметает снег, воду, листья и песок с поверхностей');
   }
   // 6c) мышь реально разбрасывает частицы в живом окне
   {
