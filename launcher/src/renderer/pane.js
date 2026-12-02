@@ -200,7 +200,7 @@ const SAPane = (() => {
     msT -= dt; if (msT > 0 || !SAField.S.act || leaving) return; msT = .03;
     // Курсор сметает наносы (снег, воду, листья, песок) в радиусе вокруг себя: ближе к курсору — до самой поверхности, дальше — частично.
     // Часть смётого улетает частицами по ходу движения мыши; ничего не остаётся «приклеенным».
-    const M = SAField.S, sp = M.sp, R = M.R * (.55 + .45 * Math.min(1, sp / 600)), lim = caps().parts + 40; let budget = 16;
+    const M = SAField.S, sp = M.sp, R = M.R * (.6 + .4 * Math.min(1, sp / 600)) * (theme === 'spring' ? .8 : 1), lim = caps().parts + 40; let budget = 16;
     for (const s of list) {
       const a = s.acc; if (!a || M.x + R < s.l || M.x - R > s.r || M.y > s.t + R || M.y < s.t - R - 60) continue;
       const i0 = clamp(((M.x - R - s.l) / CELL) | 0, 0, a.n - 1), i1 = clamp(((M.x + R - s.l) / CELL) | 0, 0, a.n - 1);
