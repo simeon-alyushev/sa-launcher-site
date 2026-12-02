@@ -41,7 +41,7 @@ const put = (dir, f, buf) => { fs.mkdirSync(dir, { recursive: true }); fs.writeF
 
 
 (async () => {
-  const mkI = (st = {}) => new Instances({ dataDir: tmpdir(), store: { settings: { ...st }, account: () => null }, emit: () => {} });
+  const mkI = (st = {}) => new Instances({ dataDir: tmpdir(), store: { settings: { skinLoader: true, ...st }, account: () => null }, emit: () => {} });
   const mk = (inst, loader = 'fabric') => { const i = inst.create({ name: 'S' + Math.random(), mc: '1.21.1', loader }); fs.mkdirSync(inst.contentDir(i.id, 'mod'), { recursive: true }); return i; };
   let net = true, calls = 0;
   PROJ['csl-pid'] = { slug: 'customskinloader', title: 'CustomSkinLoader' }; VERS['csl-pid'] = [mkv('csl-pid', 'csl-1.jar', '1.21.x')];
@@ -58,5 +58,11 @@ const put = (dir, f, buf) => { fs.mkdirSync(dir, { recursive: true }); fs.writeF
   { const inst = mkI(), i = mk(inst, 'vanilla'); calls = 0; assert(await inst.ensureSkinLoader(i.id) === null && calls === 0, 'vanilla: мод не нужен'); }
   { const inst = mkI({ skinLoader: false }), i = mk(inst); calls = 0; assert(await inst.ensureSkinLoader(i.id) === null && calls === 0, 'выключено в настройках'); }
   { const inst = mkI({ preflight: false }), i = mk(inst); const r = await inst.preflight(i.id); assert(r.fixed.some(x => x.type === 'skin'), 'скин-мод ставится и при выключенной автопроверке'); }
+  // по умолчанию мод не ставится, а ранее поставленный лаунчером отключается (скин хоста LAN)
+  { const inst = mkI(), i = mk(inst); await inst.ensureSkinLoader(i.id); const dir = inst.contentDir(i.id, 'mod'); assert(fs.readdirSync(dir).includes('csl-1.jar'));
+    inst.store.settings.skinLoader = undefined; const r = await inst.ensureSkinLoader(i.id); assert(r && r.off, 'отключён'); assert(fs.readdirSync(dir).includes('csl-1.jar.disabled') && !fs.readdirSync(dir).includes('csl-1.jar'), fs.readdirSync(dir).join());
+    assert(await inst.ensureSkinLoader(i.id) === null, 'повторно ничего'); }
+  { const inst = mkI({ skinLoader: undefined }), i = mk(inst); calls = 0; assert(await inst.ensureSkinLoader(i.id) === null && calls === 0 && !fs.readdirSync(inst.contentDir(i.id, 'mod')).length, 'по умолчанию не ставится'); }
+  { const inst = mkI(), i = mk(inst); const dir = inst.contentDir(i.id, 'mod'); fs.writeFileSync(path.join(dir, 'own.jar'), fj('customskinloader', '1.21.x')); inst.store.settings.skinLoader = undefined; assert(await inst.ensureSkinLoader(i.id) === null && fs.readdirSync(dir).includes('own.jar'), 'чужой (свой) мод не трогаем'); }
   console.log('OK skin');
 })().catch(e => { console.error('FAIL', e.stack || e.message); process.exit(1); });
