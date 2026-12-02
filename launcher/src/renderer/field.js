@@ -25,7 +25,7 @@ const SAField = (() => {
     if (!S.on) { S.act = false; S.sp = 0; return; }
     const idle = Math.max(0, (tms - S.t) / 1000 - .04), raw = Math.hypot(S.vx, S.vy), f = Math.exp(-idle * 10);
     S.sp = raw * f; S.act = S.sp > THRESH;
-    if (S.act) { S.R = 100 + Math.min(170, S.sp * .14); S.ux = S.vx / raw; S.uy = S.vy / raw; }
+    if (S.act) { S.R = 56 + Math.min(84, S.sp * .07); S.ux = S.vx / raw; S.uy = S.vy / raw; }
   }
   // Применить поле к частице p и продвинуть её собственный импульс. Возвращает величину полученного в этом кадре толчка (px/с).
   function push(p, dt, gain = 1, drag = 1.6, spin = 0) {
