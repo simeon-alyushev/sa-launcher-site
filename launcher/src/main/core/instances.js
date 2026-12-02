@@ -115,7 +115,7 @@ class Instances {
     const { ensureFresh } = require('./auth');
     acc = await ensureFresh(require('../config'), this.store, acc);
     if (acc.p !== 'ely' && acc.p !== 'test') acc = await this.requireLicense(acc);   // Microsoft — проверка лицензии; Ely.by — проверка токена в ensureFresh
-    await this.preflight(id).catch(() => {});                  // сверка модов с версией игры и CustomSkinLoader (быстро, если всё в порядке)
+    if (!opts.noPreflight) await this.preflight(id).catch(() => {});                  // сверка модов с версией игры и CustomSkinLoader (быстро, если всё в порядке)
     if (st.compatCheck !== false && !opts.force) {             // SA Compatibility Checker: критичное останавливает запуск (с выбором «Запустить всё равно»), предупреждения — нет
       let rep = null; try { rep = this.compatReport(id); } catch (_) {}   // сбой самой проверки никогда не мешает играть
       if (rep && rep.level !== 'ok') { const blocked = rep.level === 'critical'; this.emit('compat', { id, report: rep, quick: quick || null, blocked }); if (blocked) return { blocked: true, level: rep.level }; }
@@ -128,8 +128,8 @@ class Instances {
     try {
       const child = await mc.launch({
         shared: this.shared, instDir: this.path(id), versionId: i.versionId, inst: i, account: acc, settings: st,
-        quick, progress: this.progress(task, i.name), log: line => { tail.push(line); if (tail.length > 600) tail.shift(); this.emit('log', { id, line }); },
-        onExit: code => { this.running.delete(id); this.perf.stop(id); const j = this.read(id); if (j.recordPlaytime !== false) j.playtime = (j.playtime || 0) + Math.round((Date.now() - t0) / 1000); this.write(j); this.emit('state', { id, running: false, code }); if (code && code !== 0 && code !== 143 && code !== 130 && !this.stopped.delete(id)) this.handleCrash(id, tail.join('\n'), t1).catch(() => {}); }
+        quick, progress: this.progress(task, i.name), log: line => { tail.push(line); if (tail.length > 600) tail.shift(); this.emit('log', { id, line }); if (opts.probe) try { opts.probe.onLine(line); } catch (_) {} },
+        onExit: code => { this.running.delete(id); this.perf.stop(id); const j = this.read(id); if (j.recordPlaytime !== false) j.playtime = (j.playtime || 0) + Math.round((Date.now() - t0) / 1000); this.write(j); this.emit('state', { id, running: false, code }); if (opts.probe) { this.stopped.delete(id); try { opts.probe.onExit(code, tail.join('\n') + '\n' + this.latestCrashReport(id, t1)); } catch (_) {} } else if (code && code !== 0 && code !== 143 && code !== 130 && !this.stopped.delete(id)) this.handleCrash(id, tail.join('\n'), t1).catch(() => {}); }
       });
       this.running.set(id, child);
       if (st.perfMonitor !== false && child && child.pid) { try { this.perf.start(id, child.pid, this.effectiveMemory(id)); } catch (_) {} }   // SA Performance Monitor: настоящие замеры процесса игры
