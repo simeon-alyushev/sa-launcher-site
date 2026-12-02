@@ -8,7 +8,7 @@ name: Build SA Launcher
 #          файлы будут в Artifacts внутри запуска).
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', '[0-9]*']       # и v2.5.5, и 2.5.5 (тег без «v» раньше не запускал сборку — в релизе оставался только исходный код)
   workflow_dispatch:
 
 permissions:
@@ -40,11 +40,11 @@ jobs:
       # Имена файлов берутся из version в package.json, поэтому тег обязан совпадать с ней,
       # иначе в релизе v2.4.11 окажутся файлы 2.4.10.
       - name: Check tag matches version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           V=$(node -p "require('./launcher/package.json').version")
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "::error::Тег ${GITHUB_REF_NAME} не совпадает с версией $V в launcher/package.json"; exit 1; }
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || [ "$V" = "${GITHUB_REF_NAME}" ] || { echo "::error::Тег ${GITHUB_REF_NAME} не совпадает с версией $V в launcher/package.json"; exit 1; }
 
       - name: Verify project files
         shell: bash
@@ -103,7 +103,7 @@ jobs:
   release:
     needs: build
     # always(): публикуем то, что собралось, даже если одна ОС упала или её job отменили/завис
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
