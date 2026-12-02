@@ -366,22 +366,34 @@ module.exports = Instances => {
   };
 
   // ---------- CustomSkinLoader: чужие скины и плащи Ely.by (и Mojang) в игре ----------
+  // Конфиг CustomSkinLoader: сначала Mojang (лицензионные скины), затем Ely.by. Пишется только если файла ещё нет — настройки игрока не трогаем.
+  const CSL_CONFIG = { enable: true, loadlist: [{ name: 'Mojang', type: 'MojangAPI' }, { name: 'ElyBy', type: 'ElyByAPI' }] };
+  P.writeSkinConfig = function (id) {
+    const f = path.join(this.game(id), 'CustomSkinLoader', 'CustomSkinLoader.json');
+    if (U.exists(f)) return false;
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(CSL_CONFIG, null, 2)); return true;
+  };
   P.ensureSkinLoader = async function (id) {
     if (this.store.settings.skinLoader === false) return null;
     const i = this.read(id); if (i.loader === 'vanilla' || i.cslTried === i.mc) return null;
     await this.content(id, 'mod').catch(() => {});
-    if (projSlugs(this, id).has('customskinloader')) return null;
-    const j = this.read(id); j.cslTried = i.mc; this.write(j);                // одна попытка на версию игры
-    const list = await MR.versions('customskinloader', { loaders: modLoaders(i.loader), game_versions: [i.mc] }).catch(() => []);
+    if (projSlugs(this, id).has('customskinloader')) { this.writeSkinConfig(id); return null; }
+    const list = await MR.versions('customskinloader', { loaders: modLoaders(i.loader), game_versions: [i.mc] }).catch(() => null);
+    if (list === null) return null;                                           // нет сети — попробуем в следующий запуск, а не «одна попытка навсегда»
+    const j = this.read(id); j.cslTried = i.mc; this.write(j);                // сеть была: для этой версии игры мода нет или он поставлен — больше не спрашиваем
     if (!list.length) return null;
     await this.installProject(id, 'customskinloader', MR.best(list).id);
+    this.writeSkinConfig(id);
     return { title: 'CustomSkinLoader' };
   };
 
   // ---------- проверка перед запуском игры (быстрая, без сети, если всё в порядке) ----------
   P.preflight = async function (id) {
     const st = this.store.settings, out = { fixed: [], failed: [] };
-    if (st.preflight === false) return out;
+    if (st.preflight === false) {
+      try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: 'installed' }); } catch (_) {}
+      return out;
+    }
     try {
       // Если есть что чинить — сначала точка восстановления (раньше авто-починка перед запуском менялась без копии)
       if (this.repairPlan(id).length) { try { makeBackup(this, id, 'snap-', { reason: 'preflight' }); pruneBackups(this, id); } catch (_) {} }
