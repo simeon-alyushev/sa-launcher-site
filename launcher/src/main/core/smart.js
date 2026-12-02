@@ -374,8 +374,18 @@ module.exports = Instances => {
     fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(CSL_CONFIG, null, 2)); return true;
   };
   P.ensureSkinLoader = async function (id) {
-    if (this.store.settings.skinLoader === false) return null;
-    const i = this.read(id); if (i.loader === 'vanilla' || i.cslTried === i.mc) return null;
+    const i0 = this.read(id); if (i0.loader === 'vanilla') return null;
+    // По умолчанию мод ВЫКЛЮЧЕН: лицензионные скины и так видны всем без него, а CustomSkinLoader у хоста открытого мира (LAN)
+    // подменяет загрузку скина, и другие игроки видят хоста без скина. Включается галочкой в настройках.
+    if (this.store.settings.skinLoader !== true) {
+      if (!i0.cslTried) return null;                                          // мод ставили не мы — не трогаем
+      await this.content(id, 'mod').catch(() => {});
+      let n = 0;
+      for (const [k, m] of Object.entries(this.meta(id))) if (k.startsWith('mod/') && m.slug === 'customskinloader') { try { if (U.exists(path.join(this.contentDir(id, 'mod'), k.slice(4)))) { this.disableFile(id, k.slice(4)); n++; } } catch (_) {} }
+      const j0 = this.read(id); delete j0.cslTried; this.write(j0);
+      return n ? { title: 'CustomSkinLoader', off: true } : null;
+    }
+    const i = this.read(id); if (i.cslTried === i.mc) return null;
     await this.content(id, 'mod').catch(() => {});
     if (projSlugs(this, id).has('customskinloader')) { this.writeSkinConfig(id); return null; }
     const list = await MR.versions('customskinloader', { loaders: modLoaders(i.loader), game_versions: [i.mc] }).catch(() => null);
@@ -391,7 +401,7 @@ module.exports = Instances => {
   P.preflight = async function (id) {
     const st = this.store.settings, out = { fixed: [], failed: [] };
     if (st.preflight === false) {
-      try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: 'installed' }); } catch (_) {}
+      try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: s.off ? 'disabled' : 'installed' }); } catch (_) {}
       return out;
     }
     try {
@@ -401,7 +411,7 @@ module.exports = Instances => {
       const tok = { stop: false}, run = this.smartRepair(id, { cancel: tok });
       const r = await withTimeout(run, 45000); if (r) { out.fixed.push(...r.fixed); out.failed.push(...r.failed); } else tok.stop = true;
     } catch (_) {}
-    try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: 'installed' }); } catch (_) {}
+    try { const s = await withTimeout(this.ensureSkinLoader(id), 30000); if (s) out.fixed.push({ type: 'skin', id: 'customskinloader', title: s.title, action: s.off ? 'disabled' : 'installed' }); } catch (_) {}
     if (out.fixed.length) this.emit('repair', { id, ...out });
     return out;
   };
