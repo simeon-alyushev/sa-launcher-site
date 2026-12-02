@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, nativeTheme, Notification, nativeImage, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, nativeTheme, Notification, nativeImage, protocol, net, Tray } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const cfg = require('./config');
@@ -38,7 +38,24 @@ let win, store, inst, rpc, skins, bgs, backend; const started = new Map();
 // Deep link salauncher://install?... — ссылка из браузера/сайта. Если окно ещё не готово, ждёт в pendingLink.
 const DL = require('./core/deeplink');
 let pendingLink = DL.fromArgv(process.argv), rendererReady = false;
-const showWin = () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } };
+// Сон интерфейса (core/sleep.js): игра идёт, окно свёрнуто — окно закрывается, память Chromium освобождается; значок в трее возвращает его.
+let tray = null;
+const sleeper = new (require('./core/sleep').Sleeper)({
+  enabled: () => !store || store.settings.sleepUI !== false,
+  gameRunning: () => !!(inst && inst.running && inst.running.size),
+  hidden: () => !!win && !win.isDestroyed() && (win.isMinimized() || !win.isVisible()),
+  destroy: () => { const w = win; win = null; rendererReady = false; try { if (w && !w.isDestroyed()) w.destroy(); } catch (_) {} },
+  wake: () => createWindow(),
+  tray: on => {
+    if (!on) { if (tray) { try { tray.destroy(); } catch (_) {} tray = null; } return; }
+    try {
+      tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '../renderer/logo.png')).resize({ width: 16, height: 16 }));
+      tray.setToolTip('SA Launcher — ' + ((store && store.settings.lang === 'ru') ? 'нажмите, чтобы открыть' : 'click to open'));
+      tray.on('click', () => sleeper.wake());
+    } catch (_) {}
+  }
+});
+const showWin = () => { if (sleeper.asleep) return void sleeper.wake(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } };
 function handleLink(raw) {
   const l = typeof raw === 'string' ? DL.parse(raw) : raw; if (!l) return;
   pendingLink = l; showWin();
@@ -53,7 +70,7 @@ function freeLight() {
   try { if (inst) inst.trim(); if (gcMain) gcMain(); if (win && !win.isDestroyed()) win.webContents.executeJavaScript('typeof gc==="function"&&gc()', true).catch(() => {}); } catch (_) {}
 }
 function createWindow() {
-  rendererReady = false;
+  rendererReady = false; sleeper.asleep = false; sleeper.visibleNow(); if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
   const dark = true;
   win = new BrowserWindow({
     width: 1180, height: 760, minWidth: 940, minHeight: 600, show: false, title: 'SA Launcher',
@@ -64,10 +81,11 @@ function createWindow() {
   win.removeMenu();
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
   win.once('ready-to-show', () => { try { win.webContents.setZoomFactor(((store && store.settings.uiScale) || 100) / 100); } catch (_) {} win.show(); });
-  win.on('closed', () => { win = null; });
+  const me = win; me.on('closed', () => { if (win === me) win = null; });
   // Окно свёрнуто/скрыто: освобождаем кэши (интерфейс загрузит нужное заново, когда окно вернётся)
   const trim = () => { emit('trim'); if (inst) inst.trim(); try { win.webContents.session.clearCache(); } catch (_) {} setTimeout(freeLight, 400); };
-  win.on('minimize', trim); win.on('hide', trim);
+  win.on('minimize', () => { trim(); sleeper.hiddenNow(); }); win.on('hide', () => { trim(); sleeper.hiddenNow(); });
+  for (const ev of ['restore', 'show', 'focus']) win.on(ev, () => sleeper.visibleNow());
   // Окно не в фокусе (например, идёт игра): через время чистим память и повторяем раз в 3 минуты, пока окно не вернули
   let idleT = null, idleI = null;
   win.on('blur', () => { clearTimeout(idleT); clearInterval(idleI); idleT = setTimeout(() => { freeLight(); idleI = setInterval(freeLight, 180000); }, 20000); });
@@ -323,7 +341,8 @@ if (gotLock) {
       if (data.running) started.set(data.id, Date.now());
       else {
         const nm = (() => { try { return inst.read(data.id).name; } catch (_) { return ''; } })();
-        if (store.settings.reopen && win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+        if (sleeper.gameEnded()) { /* интерфейс спал — окно создано заново */ }
+        else if (store.settings.reopen && win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
         if (store.settings.notify !== false && Notification.isSupported() && !(win && win.isFocused())) new Notification({ title: 'SA Launcher', body: nm + ': ' + (data.code ? 'Minecraft crashed (exit code ' + data.code + ')' : 'game closed') }).show();
       } setTimeout(presence, 300); } };
     inst = new Instances({ dataDir: app.getPath('userData'), store, emit: bus });
@@ -337,16 +356,17 @@ if (gotLock) {
       ipcMain.handle('sa:' + name, async (_e, arg) => { try { return { ok: true, data: await fn(arg) }; } catch (e) { return { ok: false, error: e.message || String(e) }; } });
     }
     createWindow(); setupRpc(); setTimeout(() => { syncBackend(); loadRemoteConfig(); }, 1500); setInterval(loadRemoteConfig, 30 * 60 * 1000);
-    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+    app.on('activate', () => { if (sleeper.asleep) sleeper.wake(); else if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
   // Повторный запуск: показываем окно (или создаём заново, если оно было закрыто, но процесс жив)
   app.on('second-instance', (_e, argv) => {
     const l = DL.fromArgv(argv); if (l) pendingLink = l;
     if (l && win && !win.isDestroyed() && rendererReady) { emit('deeplink', l); pendingLink = null; }
+    if (sleeper.asleep) { sleeper.wake(); return; }
     if (!win || win.isDestroyed()) { if (app.isReady()) createWindow(); return; }
     if (win.isMinimized()) win.restore(); win.show(); win.focus();
   });
   // Закрыли окно — полностью завершаем процесс (игра при этом продолжает работать как отдельный процесс)
-  app.on('window-all-closed', () => { if (process.platform !== 'darwin') { try { if (rpc) { rpc.clear(); rpc.close(); } } catch (_) {} app.exit(0); } });
+  app.on('window-all-closed', () => { if (sleeper.asleep) return; if (process.platform !== 'darwin') { try { if (rpc) { rpc.clear(); rpc.close(); } } catch (_) {} app.exit(0); } });
   app.on('before-quit', () => { try { if (rpc) rpc.close(); } catch (_) {} });
 }
