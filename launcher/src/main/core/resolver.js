@@ -36,17 +36,18 @@ function verifyJar(file, ctx) {
 // Это «мягкая» проверка: если подходящей версии без таких проблем нет, лучше поставить совместимую по Minecraft и честно показать проблему, чем ничего.
 const okVer = v => v != null && /^\d/.test(String(v));
 function depProblems(file, dir) {
-  const me = Compat.readJar(file).mods[0]; if (!me || (me.kind !== 'fabric' && me.kind !== 'quilt')) return [];
+  const me = Compat.readJar(file).mods[0]; if (!me) return [];                 // Fabric, Quilt и Forge/NeoForge (у Forge — диапазоны Maven: Iris требует конкретную линейку Sodium)
+  const mt = (d, v) => d.forge ? Compat.forgeVersionMatch(d.pred, v) : Compat.fabricMatch(d.pred, v);
   const self = path.basename(file), others = [];
   let names = []; try { names = fs.readdirSync(dir).filter(f => /\.jar$/i.test(f) && f !== self); } catch (_) {}
   for (const f of names) for (const m of Compat.readJar(path.join(dir, f)).mods) others.push({ file: f, mod: m });
   const same = new Set(others.filter(o => o.mod.id === me.id).map(o => o.file)), rest = others.filter(o => !same.has(o.file)), out = [];
   for (const d of me.deps || []) {
     const cur = rest.find(o => o.mod.id === d.id);
-    if (cur && okVer(cur.mod.version) && d.pred != null && !Compat.fabricMatch(d.pred, cur.mod.version)) out.push({ kind: 'dep', id: d.id, need: [].concat(d.pred).join(' | '), have: String(cur.mod.version) });
+    if (cur && okVer(cur.mod.version) && d.pred != null && !mt(d, cur.mod.version)) out.push({ kind: 'dep', id: d.id, need: [].concat(d.pred).join(' | '), have: String(cur.mod.version) });
   }
   for (const o of rest) {
-    for (const d of o.mod.deps || []) if (d.id === me.id && okVer(me.version) && d.pred != null && !Compat.fabricMatch(d.pred, me.version)) out.push({ kind: 'rev', id: o.mod.id, need: [].concat(d.pred).join(' | '), have: String(me.version) });
+    for (const d of o.mod.deps || []) if (d.id === me.id && okVer(me.version) && d.pred != null && !mt(d, me.version)) out.push({ kind: 'rev', id: o.mod.id, need: [].concat(d.pred).join(' | '), have: String(me.version) });
     const bp = (o.mod.breaks || {})[me.id]; if (bp != null && okVer(me.version) && Compat.fabricMatch(bp, me.version)) out.push({ kind: 'breaks', id: o.mod.id, need: [].concat(bp).join(' | '), have: String(me.version) });
   }
   for (const [bid, bp] of Object.entries(me.breaks || {})) { const o = rest.find(x => x.mod.id === bid.toLowerCase()); if (o && okVer(o.mod.version) && Compat.fabricMatch(bp, o.mod.version)) out.push({ kind: 'breaks', id: bid.toLowerCase(), need: [].concat(bp).join(' | '), have: String(o.mod.version) }); }
