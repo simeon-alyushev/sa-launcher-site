@@ -336,6 +336,7 @@ class Instances {
   // Установка проекта из Modrinth в сборку (с обязательными зависимостями)
   async installProject(id, projectId, versionId, _depth = 0, done = new Set()) {
     const i = this.read(id); if (done.has(projectId)) return []; done.add(projectId);
+    const metaBefore = _depth === 0 ? new Set(Object.keys(this.meta(id))) : null;
     const p = await MR.project(projectId);
     if (p.project_type === 'modpack') throw new Error('modpack');
     const kind = p.project_type; const isMod = kind === 'mod';
@@ -373,6 +374,25 @@ class Instances {
       for (const d of v.dependencies || []) if (d.dependency_type === 'required' && d.project_id && !have.has(d.project_id)) {
         try { installed.push(...await this.installProject(id, d.project_id, undefined, _depth + 1, done)); } catch (_) {}   // версию подбираем под нашу игру (раньше бралась та, что указал автор, — она могла быть для другой версии Minecraft)
       }
+    }
+    // Обязательные зависимости, о которых Modrinth не знает (часто у старых модов, например Rats → Citadel): смотрим в сам jar
+    // и докачиваем недостающее. Что поставили сами и что найти не удалось — показываем игроку (событие 'deps').
+    if (isMod && _depth === 0) {
+      const autoDeps = installed.slice(1), notFound = [];
+      try {
+        const newFiles = new Set(Object.keys(this.meta(id)).filter(k => !metaBefore.has(k) && k.startsWith('mod/')).map(k => k.slice(4))), tried = new Set();
+        for (let round = 0; round < 3; round++) {
+          const miss = Compat.scan(dir, i.mc, i.loader, ctx).problems.filter(x => x.type === 'missing' && newFiles.has(x.byFile) && !tried.has(x.id));
+          if (!miss.length) break;
+          for (const x of miss) {
+            tried.add(x.id); const before = new Set(Object.keys(this.meta(id)));
+            const r = await this.resolveDep(id, x.id).catch(() => null);
+            if (r) { autoDeps.push(r.title); for (const k of Object.keys(this.meta(id))) if (!before.has(k) && k.startsWith('mod/')) newFiles.add(k.slice(4)); installed.push(r.title); }
+            else notFound.push(x.id);
+          }
+        }
+      } catch (_) {}
+      if (autoDeps.length || notFound.length) this.emit('deps', { id, title: p.title, installed: autoDeps, missing: notFound });
     }
     this.done(task); return installed;
   }

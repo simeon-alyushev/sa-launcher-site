@@ -1355,6 +1355,7 @@ document.addEventListener('click', async ev => {
     else if (ch === 'state') { const i = inst(d.id); if (i) i.running = d.running; if (d.running && (S.settings.openLogs || (inst(d.id) || {}).openLogs)) { S.tab = 'logs'; S.instId = d.id; S.view = 'inst'; renderRail(); } if (S.view === 'library' || S.view === 'home') renderView(); if (S.view === 'inst' && S.instId === d.id) viewInst(); if (!d.running) loadRecent(); if (!d.running && d.code && d.code !== 0) toast(`${t('error')}: exit ${d.code}`, 'err'); }
     else if (ch === 'perf') { if (window.SAPerf) window.SAPerf.onEvent(d); }
     else if (ch === 'unstable') { if (window.SAMods) window.SAMods.onUnstable(d); }
+    else if (ch === 'deps') { if (window.SAMods) window.SAMods.onDeps(d); }
     else if (ch === 'compat') { if (window.SACheck) window.SACheck.onEvent(d); }
     else if (ch === 'crash') { if (d.problems.length || true) crashModal(d); }
     else if (ch === 'repair') { toast(`${t('repairDone')}: ${d.fixed.length}${d.failed.length ? ' · ✕ ' + d.failed.length : ''}`, d.failed.length ? '' : 'ok'); if (S.view === 'inst' && S.instId === d.id) renderTab(); }
