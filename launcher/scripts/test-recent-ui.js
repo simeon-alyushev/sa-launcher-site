@@ -7,7 +7,7 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('recent ui: 
   await page.goto('file://' + path.join(__dirname, '../preview/preview.html') + '?recent=1'); await page.waitForTimeout(1200);
   await page.evaluate(() => { S.settings.lang = 'ru'; renderView(); }); await page.waitForTimeout(300);
   assert.strictEqual(await page.locator('#rail .rq, #rail [data-qw], #rail [data-qs]').count(), 0, 'в боковой панели значков миров и серверов больше нет');
-  const order = await page.evaluate(() => [...document.querySelectorAll('#view h2')].map(h => h.textContent.trim())); assert(order.length === 3 && /Популярные/.test(order[0]) && /Недавние миры и серверы/.test(order[2]), 'порядок блоков: ' + order.join(' | '));
+  const order = await page.evaluate(() => [...document.querySelectorAll('#view h2')].map(h => h.textContent.trim())); assert(order.length === 3 && /Недавние миры и серверы/.test(order[1]) && /Популярные/.test(order[2]), 'порядок блоков: ' + order.join(' | '));
   assert.strictEqual(await page.locator('#recq .qc').count(), 3, 'два мира и один сервер'); assert((await page.textContent('#recq')).includes('play.example.net'));
   assert.strictEqual(await page.locator('#recq [data-qw]').count(), 2); assert.strictEqual(await page.locator('#recq [data-qs]').count(), 1);
   // запуск по кнопке: вызывается inst:play с нужным миром
