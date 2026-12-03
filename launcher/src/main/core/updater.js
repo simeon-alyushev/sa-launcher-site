@@ -54,7 +54,7 @@ async function install(site, shell, quit, progress) {
     try { shell.openExternal(url); } catch (_) {}
     throw new Error('Не удалось скачать установщик в лаунчере (' + (e && e.message || e) + '). Страница загрузки открыта в браузере.');
   }
-  const f = path.join(os.tmpdir(), `SA-Launcher-Setup-${Date.now()}.exe`);   // уникальное имя: старый файл мог быть занят
+  const f = path.join(os.tmpdir(), `Voxlin-Setup-${Date.now()}.exe`);   // уникальное имя: старый файл мог быть занят
   fs.writeFileSync(f, buf); progress(1);
   spawn(f, [], { detached: true, stdio: 'ignore' }).unref(); setTimeout(quit, 400);
   return 'started';

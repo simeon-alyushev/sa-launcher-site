@@ -1,4 +1,4 @@
-/* SA Performance Monitor (интерфейс): вкладка «Производительность». Недоступное значение показывается как «недоступно», а не как 0. */
+/* Vox Performance Monitor (интерфейс): вкладка «Производительность». Недоступное значение показывается как «недоступно», а не как 0. */
 (function () {
   'use strict';
   const L = () => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? 'ru' : 'en';
@@ -6,11 +6,11 @@
     ru: { tab: 'Производительность', na: 'недоступно', idle: 'Игра в этой сессии лаунчера не запускалась — измерять нечего. Запустите сборку, и здесь появятся живые данные.', off: 'Монитор выключен в настройках.', ended: 'Игра закрыта — показаны данные последнего запуска.',
       gameCpu: 'CPU игры', gameRam: 'Память игры (RSS)', sysCpu: 'CPU системы', sysRam: 'Память системы', gpu: 'GPU', fps: 'FPS', tps: 'TPS', heap: 'Куча Java', avg: 'среднее', peak: 'пик', of: 'из', alloc: 'выделено',
       noMod: 'нужен мод в игре', noSmi: 'нужен nvidia-smi', note: 'Измеряется только то, что можно измерить без мода: процессор и память игры и системы (и GPU NVIDIA). FPS, TPS и кучу Java без мода в игре измерить нельзя — они честно показаны как «недоступно».', adv: 'Что можно сделать', collecting: 'Собираю первые замеры…',
-      a: { ramNearLimit: p => `Игра использует ${p.rss} МБ из выделенных ${p.alloc} МБ — памяти почти не остаётся. Увеличьте выделение в настройках сборки.`, sysRamLow: p => `В системе свободно только ${p.freePct}% памяти — закройте лишние программы.`, cpuHigh: p => `Процессор загружен игрой более чем на ${p.cpu}% — снизьте дальность прорисовки или включите SA Boost.` } },
+      a: { ramNearLimit: p => `Игра использует ${p.rss} МБ из выделенных ${p.alloc} МБ — памяти почти не остаётся. Увеличьте выделение в настройках сборки.`, sysRamLow: p => `В системе свободно только ${p.freePct}% памяти — закройте лишние программы.`, cpuHigh: p => `Процессор загружен игрой более чем на ${p.cpu}% — снизьте дальность прорисовки или включите Vox Boost.` } },
     en: { tab: 'Performance', na: 'unavailable', idle: 'The game has not been launched in this launcher session — nothing to measure. Launch a build and live data will appear here.', off: 'The monitor is turned off in settings.', ended: 'The game is closed — showing data from the last run.',
       gameCpu: 'Game CPU', gameRam: 'Game memory (RSS)', sysCpu: 'System CPU', sysRam: 'System memory', gpu: 'GPU', fps: 'FPS', tps: 'TPS', heap: 'Java heap', avg: 'avg', peak: 'peak', of: 'of', alloc: 'allocated',
       noMod: 'needs an in-game mod', noSmi: 'needs nvidia-smi', note: 'Only what can be measured without a mod is measured: CPU and memory of the game and the system (and NVIDIA GPU). FPS, TPS and the Java heap cannot be read without a mod in the game, so they honestly show “unavailable”.', adv: 'What you can do', collecting: 'Collecting the first samples…',
-      a: { ramNearLimit: p => `The game uses ${p.rss} MB of ${p.alloc} MB allocated — almost no headroom. Increase the allocation in the instance settings.`, sysRamLow: p => `Only ${p.freePct}% of system memory is free — close other programs.`, cpuHigh: p => `The game keeps the CPU above ${p.cpu}% — lower the render distance or turn on SA Boost.` } }
+      a: { ramNearLimit: p => `The game uses ${p.rss} MB of ${p.alloc} MB allocated — almost no headroom. Increase the allocation in the instance settings.`, sysRamLow: p => `Only ${p.freePct}% of system memory is free — close other programs.`, cpuHigh: p => `The game keeps the CPU above ${p.cpu}% — lower the render distance or turn on Vox Boost.` } }
   };
   const X = () => TX[L()];
   const snaps = {};                                  // id -> последняя картинка { samples, summary, advice, alive }

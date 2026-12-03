@@ -1,4 +1,4 @@
-// Чистая логика бэкенда SA (без доступа к базе и сети) — проверяется тестами: node launcher/scripts/test-worker.js
+// Чистая логика бэкенда Voxlin (без доступа к базе и сети) — проверяется тестами: node launcher/scripts/test-worker.js
 //
 // Модель доверия:
 //   • Личность игрока подтверждает MOJANG: Worker сам вызывает api.minecraftservices.com/minecraft/profile с Minecraft-токеном игрока.
@@ -62,15 +62,15 @@ export function scrub(v, depth = 0) {
 export const auditEntry = ({ actor, action, target, details, now }) => ({ actor: normUuid(actor), action: String(action).slice(0, 60), target: target == null ? '' : String(target).slice(0, 120), details: scrub(details || {}), at: now });
 
 // ---- проверка конфигурации, которую правит владелец и читают все лаунчеры ----
-export const SA_BUILDS = ['vanilla-sa', 'pvp-sa', 'servers-sa', 'explorer-sa', 'lite-sa', 'cinematic-sa'];
+export const VOX_BUILDS = ['vanilla-sa', 'pvp-sa', 'servers-sa', 'explorer-sa', 'lite-sa', 'cinematic-sa'];
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').trim().slice(0, max);   // без управляющих и «скрытых» символов
 export class ValidationError extends Error { constructor(msg) { super(msg); this.code = 'invalid'; } }
-// builds: { "<id сборки SA>": { name?: 1..40 символов, desc?: ≤200 } } — только известные сборки SA
+// builds: { "<id сборки Vox>": { name?: 1..40 символов, desc?: ≤200 } } — только известные сборки Vox
 export function validateBuilds(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new ValidationError('builds: ожидается объект');
   const out = {};
   for (const [id, o] of Object.entries(v)) {
-    if (!SA_BUILDS.includes(id)) throw new ValidationError('builds: неизвестная сборка ' + clean(id, 40));
+    if (!VOX_BUILDS.includes(id)) throw new ValidationError('builds: неизвестная сборка ' + clean(id, 40));
     if (!o || typeof o !== 'object' || Array.isArray(o)) throw new ValidationError('builds: неверная запись ' + id);
     const e = {};
     if (o.name !== undefined) { const n = clean(o.name, 40); if (n.length < 1) throw new ValidationError('builds: пустое имя у ' + id); e.name = n; }
@@ -105,7 +105,7 @@ export const validNick = s => /^[A-Za-z0-9_]{3,16}$/.test(String(s || ''));
 export const TEST_TTL_MS = 4 * 3600e3, TEST_MAX_ACTIVE = 10;
 
 
-// ---- SA Community: сборки игроков. Хранится только СПИСОК ссылок на Modrinth {type, slug, name}: ни файлов, ни внешних адресов ----
+// ---- Vox Community: сборки игроков. Хранится только СПИСОК ссылок на Modrinth {type, slug, name}: ни файлов, ни внешних адресов ----
 export const PACK_TYPES = ['mod', 'resourcepack', 'shader'], PACK_LOADERS = ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'], REPORT_REASONS = ['spam', 'inappropriate', 'broken', 'other'];
 export const PACK_MAX_ITEMS = 60, PACK_MAX_PENDING = 5, PACK_MAX_TOTAL = 20, REPORTS_TO_HIDE = 3;
 const LINKISH = /(https?:|ftp:|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|ru|io|gg|me|ly|to|xyz|su|ua|pl|de|tk|cc)\b)/i;

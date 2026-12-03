@@ -1,8 +1,8 @@
-# SA Launcher
+# Voxlin
 
 **A modern, feature-rich Minecraft: Java Edition launcher.**
 
-SA Launcher is an independent Minecraft launcher designed to make managing Minecraft installations, modpacks, mods, shaders, resource packs, and game settings easier.
+Voxlin is an independent Minecraft launcher designed to make managing Minecraft installations, modpacks, mods, shaders, resource packs, and game settings easier.
 
 The project focuses on customization, performance, convenience, and giving players more control over their Minecraft experience.
 
@@ -24,7 +24,7 @@ The project focuses on customization, performance, convenience, and giving playe
 - Automatically install required dependencies.
 - Select specific versions of mods.
 - Import and export modpacks.
-- Install content directly through `salauncher://` links.
+- Install content directly through `voxlin://` links.
 
 ### Performance Optimization
 - Built-in optimization tool.
@@ -49,9 +49,9 @@ The project focuses on customization, performance, convenience, and giving playe
 - Support for player capes.
 - Skin management through official Mojang APIs.
 
-### SA Community
+### Vox Community
 - Catalog of player-made packs: a list of Modrinth mods, resource packs and shaders (no files, no external links).
-- One-click install through the regular instance wizard, publish your own pack, report, owner moderation. Requires the SA server (see `worker/README.md`).
+- One-click install through the regular instance wizard, publish your own pack, report, owner moderation. Requires the Vox server (see `worker/README.md`).
 
 ### Mod Tools
 - Mod manager, compatibility checker, Update Center with rollback, performance monitor and recovery mode.
@@ -81,7 +81,7 @@ The project focuses on customization, performance, convenience, and giving playe
 - Automatic Java runtime downloads.
 - Crash assistance and mod conflict handling.
 - Quick access to worlds and servers.
-- SA Builds: ready-made Minecraft configurations.
+- Vox Builds: ready-made Minecraft configurations.
 - Share modpacks using short codes.
 - Optional encrypted cloud world backups.
 
@@ -105,7 +105,7 @@ Download the latest available release from the official website or GitHub Releas
 4. Accept the license agreement.
 5. Choose the installation directory.
 6. Complete the installation.
-7. Launch SA Launcher and sign in with your Microsoft account.
+7. Launch Voxlin and sign in with your Microsoft account.
 
 ---
 

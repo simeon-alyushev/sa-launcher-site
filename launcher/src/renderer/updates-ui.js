@@ -1,4 +1,4 @@
-/* SA Update Center (интерфейс): лаунчер, моды во всех сборках, подсказка о новой версии игры. Подключается после perf-ui.js. */
+/* Vox Update Center (интерфейс): лаунчер, моды во всех сборках, подсказка о новой версии игры. Подключается после perf-ui.js. */
 (function () {
   'use strict';
   const L = () => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? 'ru' : 'en';

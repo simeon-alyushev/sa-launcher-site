@@ -23,10 +23,10 @@ function fake(mode, status) {
 }
 (async () => {
   // 1) онлайн: игроки, MOTD (коды § убраны, extra склеен), версия, иконка 64×64, задержка — число
-  const st = { version: { name: 'Paper 1.21.1', protocol: 767 }, players: { online: 3, max: 20 }, description: { text: '§aSA ', extra: [{ text: 'Server' }, '\n§7second line'] }, favicon: fav(png(64, 64)) };
+  const st = { version: { name: 'Paper 1.21.1', protocol: 767 }, players: { online: 3, max: 20 }, description: { text: '§aVox ', extra: [{ text: 'Server' }, '\n§7second line'] }, favicon: fav(png(64, 64)) };
   const a = await fake('ok', st), r = await S.ping('127.0.0.1:' + a.port, { timeout: 2000 });
   assert(r.online && r.players.online === 3 && r.players.max === 20 && r.version === 'Paper 1.21.1' && r.protocol === 767, JSON.stringify(r).slice(0, 200));
-  assert.strictEqual(r.motd, 'SA Server · second line'); assert(r.icon.startsWith('data:image/png;base64,') && typeof r.ms === 'number' && r.ms >= 0);
+  assert.strictEqual(r.motd, 'Vox Server · second line'); assert(r.icon.startsWith('data:image/png;base64,') && typeof r.ms === 'number' && r.ms >= 0);
   // 2) кэш: второй запрос без нового подключения, force — с новым
   await S.ping('127.0.0.1:' + a.port); assert.strictEqual(a.conns(), 1, 'из кэша'); await S.ping('127.0.0.1:' + a.port, { force: true }); assert.strictEqual(a.conns(), 2); a.close();
   // 3) плохие иконки отбрасываются, остальное остаётся

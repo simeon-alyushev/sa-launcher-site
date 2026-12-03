@@ -1,4 +1,4 @@
--- Схема D1 для бэкенда SA. Применение:  npm run db:init   (идемпотентно: можно запускать повторно при обновлениях)
+-- Схема D1 для бэкенда Voxlin. Применение:  npm run db:init   (идемпотентно: можно запускать повторно при обновлениях)
 CREATE TABLE IF NOT EXISTS users (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, version TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS revoked (uuid TEXT PRIMARY KEY, valid_after INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '{}');

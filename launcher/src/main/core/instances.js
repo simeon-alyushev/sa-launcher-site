@@ -116,7 +116,7 @@ class Instances {
     acc = await ensureFresh(require('../config'), this.store, acc);
     if (acc.p !== 'ely' && acc.p !== 'test') acc = await this.requireLicense(acc);   // Microsoft — проверка лицензии; Ely.by — проверка токена в ensureFresh
     if (!opts.noPreflight) await this.preflight(id).catch(() => {});                  // сверка модов с версией игры и CustomSkinLoader (быстро, если всё в порядке)
-    if (st.compatCheck !== false && !opts.force) {             // SA Compatibility Checker: критичное останавливает запуск (с выбором «Запустить всё равно»), предупреждения — нет
+    if (st.compatCheck !== false && !opts.force) {             // Vox Compatibility Checker: критичное останавливает запуск (с выбором «Запустить всё равно»), предупреждения — нет
       let rep = null; try { rep = this.compatReport(id); } catch (_) {}   // сбой самой проверки никогда не мешает играть
       if (rep && rep.level !== 'ok') { const blocked = rep.level === 'critical'; this.emit('compat', { id, report: rep, quick: quick || null, blocked }); if (blocked) return { blocked: true, level: rep.level }; }
     }
@@ -132,7 +132,7 @@ class Instances {
         onExit: code => { this.running.delete(id); this.perf.stop(id); const j = this.read(id); if (j.recordPlaytime !== false) j.playtime = (j.playtime || 0) + Math.round((Date.now() - t0) / 1000); this.write(j); this.emit('state', { id, running: false, code }); if (opts.probe) { this.stopped.delete(id); try { opts.probe.onExit(code, tail.join('\n') + '\n' + this.latestCrashReport(id, t1)); } catch (_) {} } else if (code && code !== 0 && code !== 143 && code !== 130 && !this.stopped.delete(id)) this.handleCrash(id, tail.join('\n'), t1).catch(() => {}); }
       });
       this.running.set(id, child);
-      if (st.perfMonitor !== false && child && child.pid) { try { this.perf.start(id, child.pid, this.effectiveMemory(id)); } catch (_) {} }   // SA Performance Monitor: настоящие замеры процесса игры
+      if (st.perfMonitor !== false && child && child.pid) { try { this.perf.start(id, child.pid, this.effectiveMemory(id)); } catch (_) {} }   // Vox Performance Monitor: настоящие замеры процесса игры
       const j = this.read(id); j.lastPlayed = Date.now(); this.write(j);
     } catch (e) { this.running.delete(id); this.perf.stop(id, true); this.emit('state', { id, running: false }); throw e; }
     finally { this.done(task); }
@@ -475,7 +475,7 @@ class Instances {
   }
 
   // ---- оптимизация ----
-  // ---- SA Boost: умные пресеты (память/JVM-флаги/options.txt). Всё — только по явной команде пользователя ----
+  // ---- Vox Boost: умные пресеты (память/JVM-флаги/options.txt). Всё — только по явной команде пользователя ----
   boostInfo(id, preset) {
     const B = require('./boost'), i = this.read(id), hw = B.hardware(), rec = B.recommend(hw);
     const p = preset || i.boost || rec, java = B.guessJava(i.mc);
@@ -515,8 +515,8 @@ class Instances {
     return { installed: [...new Set(installed)], skipped };
   }
 
-  // ---- «Сборки SA» ----
-  // Картинки «Сборок SA»: своя (выбрана в лаунчере) важнее встроенной из renderer/builds/
+  // ---- «Сборки Vox» ----
+  // Картинки «Сборок Vox»: своя (выбрана в лаунчере) важнее встроенной из renderer/builds/
   buildIconFile(b) {
     try { const f = fs.readdirSync(this.bicons).find(n => n.startsWith(b.id + '.') && /\.(png|jpe?g|webp|gif)$/i.test(n)); if (f) return path.join(this.bicons, f); } catch (_) {}
     if (b.icon && /^[a-z0-9._-]+\.(png|jpe?g|webp|gif)$/i.test(b.icon)) { const f = path.join(__dirname, '../../renderer/builds', b.icon); if (U.exists(f)) return f; }
@@ -532,7 +532,7 @@ class Instances {
   }
   clearBuildIcon(bid) { try { for (const n of fs.readdirSync(this.bicons)) if (n.startsWith(bid + '.')) fs.rmSync(path.join(this.bicons, n), { force: true }); } catch (_) {} return true; }
   // Версия Minecraft «Авто»: новейший релиз, для которого есть загрузчик и все базовые моды сборки
-  // Версии для сборок SA: от 1.21 до актуальной (список Mojang идёт от новых к старым)
+  // Версии для сборок Vox: от 1.21 до актуальной (список Mojang идёт от новых к старым)
   async buildVersions() {
     const rel = (await mc.manifest()).versions.filter(v => v.type === 'release').map(v => v.id);
     const k = rel.indexOf('1.16.5'); return k < 0 ? rel.slice(0, 40) : rel.slice(0, k + 1);   // от актуальной до 1.16.5
@@ -590,7 +590,7 @@ class Instances {
       if (opts.mc && opts.mc !== 'auto' && !range.includes(opts.mc)) throw new Error('Version not supported by this build (1.16.5 and newer only)');
       const mcv = opts.mc && opts.mc !== 'auto' ? opts.mc : await this.pickMc(b);
       inst = this.create({ name: (opts.name || '').trim() || bname, mc: mcv, loader: b.loader });
-      { const j = this.read(inst.id); j.buildId = b.id; this.write(j); }          // запоминаем, из какой сборки SA создана (для горячих клавиш и автозапуска)
+      { const j = this.read(inst.id); j.buildId = b.id; this.write(j); }          // запоминаем, из какой сборки Vox создана (для горячих клавиш и автозапуска)
       try { const ic = this.buildIconFile(b); if (ic) fs.copyFileSync(ic, path.join(this.path(inst.id), 'icon' + path.extname(ic).toLowerCase())); } catch (_) {}   // картинка сборки становится иконкой (меняется в настройках сборки)
       P(`${bname} · Minecraft ${mcv}`, 0.05);
       await this.prepare(inst.id);
@@ -745,7 +745,7 @@ class Instances {
     return { mods: r.mods.length, problems: merged, mc: i.mc };
   }
 
-  // ---- SA Compatibility Checker: сбор данных (только локально, без сети и без изменений) ----
+  // ---- Vox Compatibility Checker: сбор данных (только локально, без сети и без изменений) ----
   // Память, с которой игра реально запустится (та же логика, что в mc.launch)
   effectiveMemory(id) {
     const i = this.read(id), st = this.store.settings || {};
@@ -817,7 +817,7 @@ class Instances {
       for (const n of ['options.txt']) if (U.exists(path.join(g, n))) entries.push({ name: 'overrides/' + n, data: fs.readFileSync(path.join(g, n)) });
       const dep = { minecraft: i.mc }; const key = { fabric: 'fabric-loader', quilt: 'quilt-loader', neoforge: 'neoforge', forge: 'forge' }[i.loader];
       if (key) dep[key] = i.loaderVersion || (await L.loaderVersions(i.loader, i.mc))[0] || '';
-      const index = { formatVersion: 1, game: 'minecraft', versionId: '1.0.0', name: i.name, summary: 'Exported from SA Launcher', files, dependencies: dep };
+      const index = { formatVersion: 1, game: 'minecraft', versionId: '1.0.0', name: i.name, summary: 'Exported from Voxlin', files, dependencies: dep };
       const buf = U.writeZip([{ name: 'modrinth.index.json', data: Buffer.from(JSON.stringify(index, null, 1)) }, ...entries]);
       return { buf, linked: files.length, bundled: entries.filter(e => !/^overrides\/(config|options)/.test(e.name)).length };
     } finally { this.done(task); }
@@ -917,8 +917,8 @@ class Instances {
     if (manual.length) i.manual = manual; else delete i.manual;
     this.write(i); return { added, left: manual.length, instance: i };
   }
-  // ---- мастер создания сборки SA: план (что поставить и что нужно для работы) и создание по плану ----
-  // ---- SA Community: сборка = список ссылок Modrinth (тип, slug, имя). Файлы мы не публикуем и не качаем с чужих адресов ----
+  // ---- мастер создания сборки Vox: план (что поставить и что нужно для работы) и создание по плану ----
+  // ---- Vox Community: сборка = список ссылок Modrinth (тип, slug, имя). Файлы мы не публикуем и не качаем с чужих адресов ----
   communityExport(id) {
     const i = this.read(id), meta = this.meta(id), items = [], seen = new Set(); let other = 0;
     for (const [k, m] of Object.entries(meta || {})) {

@@ -46,8 +46,8 @@ const OWNER = '11111111-2222-4333-8444-555555555555', ON = OWNER.replace(/-/g, '
   r = await o.call('ownerConfigRollback', { key: 'builds', rev: 1 }); assert.strictEqual(r.rev, 2);
   assert.strictEqual((await o.call('ownerConfig')).config.builds.rev, 2);
   // удалённые имена применяются к сборкам
-  const B = require('../src/main/core/builds'); B.setOverrides(pub.builds); assert.strictEqual(B.info(B.BUILDS.find(x => x.id === 'vanilla-sa')).name, 'Классика'); assert.strictEqual(B.nameOf(B.BUILDS[1]), 'PvP SA'); B.setOverrides({});
-  assert.strictEqual(B.nameOf(B.BUILDS[0]), 'Vanilla SA', 'без конфигурации — исходное имя');
+  const B = require('../src/main/core/builds'); B.setOverrides(pub.builds); assert.strictEqual(B.info(B.BUILDS.find(x => x.id === 'vanilla-sa')).name, 'Классика'); assert.strictEqual(B.nameOf(B.BUILDS[1]), 'Vox PvP'); B.setOverrides({});
+  assert.strictEqual(B.nameOf(B.BUILDS[0]), 'Vox Vanilla', 'без конфигурации — исходное имя');
   // Discord не настроен → понятная ошибка
   await assert.rejects(o.call('ownerAnnounce', { text: 'hi' }), /fbUnconfigured/);
   // тестовые аккаунты: код → клиент

@@ -1,4 +1,4 @@
-// SA Recovery Mode: корзина модов, точки восстановления, возврат, архив при очистке старых точек.   node scripts/test-recovery.js
+// Vox Recovery Mode: корзина модов, точки восстановления, возврат, архив при очистке старых точек.   node scripts/test-recovery.js
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const U = require('../src/main/core/util'), MR = require('../src/main/core/modrinth');
 const T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();

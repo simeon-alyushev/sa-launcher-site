@@ -1,4 +1,4 @@
-/* SA Hotkeys — чистая логика горячих клавиш (без DOM, проверяется тестом scripts/test-hotkeys.js) */
+/* Vox Hotkeys — чистая логика горячих клавиш (без DOM, проверяется тестом scripts/test-hotkeys.js) */
 (function (root) {
   // id действия, стандартное сочетание ('' = по умолчанию не назначено)
   const ACTIONS = [

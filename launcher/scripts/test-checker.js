@@ -1,4 +1,4 @@
-// SA Compatibility Checker: оценка, сбор данных на настоящей сборке, остановка запуска и «запустить всё равно».   node scripts/test-checker.js
+// Vox Compatibility Checker: оценка, сбор данных на настоящей сборке, остановка запуска и «запустить всё равно».   node scripts/test-checker.js
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const T = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };

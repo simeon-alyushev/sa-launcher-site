@@ -1,10 +1,10 @@
-name: Build SA Launcher
+name: Build Voxlin
 
 # Сборка установщиков Windows / macOS / Linux и публикация в GitHub Release.
 #
 # Релиз:   1) поднимите version в launcher/package.json (например 2.4.11)
 #          2) git tag v2.4.11 && git push origin v2.4.11
-# Вручную: Actions -> Build SA Launcher -> Run workflow (только сборка, без релиза;
+# Вручную: Actions -> Build Voxlin -> Run workflow (только сборка, без релиза;
 #          файлы будут в Artifacts внутри запуска).
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - os: windows-latest
             cmd: npx electron-builder --win --x64 --publish never -c.nsis.warningsAsErrors=false
-            files: launcher/dist/SA-Launcher-Setup-*.exe
+            files: launcher/dist/Voxlin-Setup-*.exe
           - os: macos-latest
             cmd: npx electron-builder --mac --publish never
             files: launcher/dist/*.dmg
@@ -68,12 +68,12 @@ jobs:
         working-directory: launcher
         run: npm run check
 
-      - name: Set site URL (repo variable SA_SITE, optional)
-        if: ${{ vars.SA_SITE != '' }}
+      - name: Set site URL (repo variable VOXLIN_SITE, optional)
+        if: ${{ vars.VOXLIN_SITE != '' }}
         working-directory: launcher
         env:
-          SA_SITE: ${{ vars.SA_SITE }}
-        run: node -e "const f=require('fs'),p=JSON.parse(f.readFileSync('package.json'));p.saSite=process.env.SA_SITE;f.writeFileSync('package.json',JSON.stringify(p,null,2))"
+          VOXLIN_SITE: ${{ vars.VOXLIN_SITE }}
+        run: node -e "const f=require('fs'),p=JSON.parse(f.readFileSync('package.json'));p.site=process.env.VOXLIN_SITE;f.writeFileSync('package.json',JSON.stringify(p,null,2))"
 
       - name: Remove NSIS-only license files on macOS (the DMG license step fails on some languages)
         if: runner.os == 'macOS'
@@ -94,7 +94,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: sa-launcher-${{ matrix.os }}
+          name: voxlin-${{ matrix.os }}
           path: ${{ matrix.files }}
           if-no-files-found: error
 

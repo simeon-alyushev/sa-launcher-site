@@ -1,4 +1,4 @@
-/* SA Recovery Mode (интерфейс): окно «Восстановление» — точки восстановления модов и корзина. Подключается после updates-ui.js. */
+/* Vox Recovery Mode (интерфейс): окно «Восстановление» — точки восстановления модов и корзина. Подключается после updates-ui.js. */
 (function () {
   'use strict';
   const L = () => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? 'ru' : 'en';

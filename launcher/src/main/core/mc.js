@@ -180,14 +180,14 @@ async function launch({ shared, instDir, versionId, inst, account, settings, pro
   }
   const cp = [...new Set(libs.filter(l => !l.native).map(l => l.path)), path.join(shared, 'versions', versionId, versionId + '.jar')];
   const sep = path.delimiter;
-  // SA Boost: пресет подбирает память/флаги только там, где пользователь не задал свои значения вручную
+  // Vox Boost: пресет подбирает память/флаги только там, где пользователь не задал свои значения вручную
   let bp = null;
-  if (inst.boost) { try { const B = require('./boost'); bp = B.plan(inst.boost, { ...B.hardware(), java: need, loader: inst.loader }); log(`SA Boost [${inst.boost}]: ${bp.mem} MB, ${bp.gc}, Java ${bp.java}`); } catch (_) {} }
+  if (inst.boost) { try { const B = require('./boost'); bp = B.plan(inst.boost, { ...B.hardware(), java: need, loader: inst.loader }); log(`Vox Boost [${inst.boost}]: ${bp.mem} MB, ${bp.gc}, Java ${bp.java}`); } catch (_) {} }
   const mem = inst.memory || (bp && bp.mem) || (settings.autoMem ? Math.max(2048, Math.min(8192, Math.floor(U.totalMemMB() * 0.5 / 512) * 512)) : (settings.memory || 4096));
   const map = {
     auth_player_name: account.name, version_name: versionId, game_directory: gameDir, assets_root: path.join(shared, 'assets'), assets_index_name: (vj.assetIndex || {}).id || vj.assets,
     auth_uuid: account.id, auth_access_token: account.accessToken || '0', clientid: '', auth_xuid: '', user_type: account.p === 'ms' ? 'msa' : 'mojang', version_type: vj.type || 'release',
-    natives_directory: nativesDir, launcher_name: 'SA-Launcher', launcher_version: U.VERSION, classpath: cp.join(sep), library_directory: path.join(shared, 'libraries'), classpath_separator: sep,
+    natives_directory: nativesDir, launcher_name: 'Voxlin', launcher_version: U.VERSION, classpath: cp.join(sep), library_directory: path.join(shared, 'libraries'), classpath_separator: sep,
     user_properties: '{}', resolution_width: '854', resolution_height: '480', game_assets: path.join(shared, 'assets', 'virtual', 'legacy'), auth_session: account.accessToken || '0'
   };
   let jvm = vj.arguments ? flatten(vj.arguments.jvm) : ['-Djava.library.path=${natives_directory}', '-cp', '${classpath}'];

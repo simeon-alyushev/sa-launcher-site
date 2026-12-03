@@ -1,4 +1,4 @@
-// SA Community (бэкенд): публикация, модерация, жалобы, лимиты, защита.   node scripts/test-community.js
+// Vox Community (бэкенд): публикация, модерация, жалобы, лимиты, защита.   node scripts/test-community.js
 const assert = require('assert'), fs = require('fs'), path = require('path');
 process.removeAllListeners('warning'); process.on('warning', () => {});
 const makeD1 = require('./d1shim');

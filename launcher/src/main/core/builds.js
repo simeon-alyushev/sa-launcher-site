@@ -1,5 +1,5 @@
 'use strict';
-// «Сборки SA» — готовые наборы: загрузчик + моды + ресурспаки + шейдеры.
+// «Сборки Vox» — готовые наборы: загрузчик + моды + ресурспаки + шейдеры.
 // Названия записаны по-человечески. Лаунчер находит проект на Modrinth так:
 //   1) пробует точные slug'и из `s` (если есть);
 //   2) иначе ищет по названию `n` (или по `q`) среди проектов нужного типа, версии и загрузчика
@@ -10,7 +10,7 @@ const it = (n, s, q, alt) => ({ n, s: s || [], q: q || n, alt: alt || [] });
 
 const VANILLA_SA = {
   id: 'vanilla-sa',
-  name: 'Vanilla SA',
+  name: 'Vox Vanilla',
   // Картинка сборки: файл лежит в renderer/builds/. Чтобы сменить — положите другой файл и поменяйте имя здесь
   // (или нажмите «Сменить картинку» в окне сборки внутри лаунчера — выбранная картинка важнее этой).
   icon: 'vanilla-sa.jpg',
@@ -95,7 +95,7 @@ const VANILLA_SA = {
 
 // ---------- общие наборы ----------
 // Оптимизация: лаунчер ещё и сам добавляет набор из OPT_MODS и подбирает запасные моды для старых версий (см. smart.js)
-// Любимый шейдер: есть во всех сборках, кроме PvP SA (там шейдеров нет вообще)
+// Любимый шейдер: есть во всех сборках, кроме Vox PvP (там шейдеров нет вообще)
 const ASTRAL = it('Astral Core', [], 'Astral Core');
 const PERF = [
   it('Sodium', ['sodium']), it('Lithium', ['lithium']), it('FerriteCore', ['ferrite-core'], 'FerriteCore'), it('ModernFix', ['modernfix']),
@@ -106,9 +106,9 @@ const PERF = [
 ];
 const MENU = [it('Mod Menu', ['modmenu'], 'Mod Menu'), it('Cloth Config API', ['cloth-config'], 'Cloth Config')];
 
-// ---------- SA PvP: максимум FPS и отклик, полезные индикаторы, ничего лишнего ----------
+// ---------- Vox PvP: максимум FPS и отклик, полезные индикаторы, ничего лишнего ----------
 const PVP_SA = {
-  id: 'pvp-sa', name: 'PvP SA', icon: '', loader: 'fabric', autoShader: false,
+  id: 'pvp-sa', name: 'Vox PvP', icon: '', loader: 'fabric', autoShader: false,
   desc: 'Для PvP и мини-игр: максимум FPS без лагов, индикаторы (клавиши, CPS, броня, эффекты), приближение и низкий огонь.',
   descEn: 'For PvP and minigames: maximum FPS, key/CPS/armor/effect HUDs, zoom and low fire.',
   core: ['fabric-api', 'sodium'],
@@ -136,9 +136,9 @@ const PVP_SA = {
   shaders: []
 };
 
-// ---------- SA Servers: игра на серверах (Hypixel и др.): удобство без читерских функций ----------
+// ---------- Vox Servers: игра на серверах (Hypixel и др.): удобство без читерских функций ----------
 const SERVERS_SA = {
-  id: 'servers-sa', name: 'Servers SA', icon: '', loader: 'fabric',
+  id: 'servers-sa', name: 'Vox Servers', icon: '', loader: 'fabric',
   desc: 'Для игры на серверах: оптимизация, карта, подсказки о блоках, удобный инвентарь, чат с головами, пинг и защита чата. Без модов, которые на серверах считаются читами.',
   descEn: 'For playing on servers: performance, minimap, block info, inventory tweaks, chat heads, ping and chat privacy. No mods that servers treat as cheats.',
   core: ['fabric-api', 'sodium'],
@@ -166,9 +166,9 @@ const SERVERS_SA = {
   shaders: [it('Complementary Reimagined', ['complementary-reimagined'], undefined, ['shaders']), it('MakeUp - Ultra Fast', ['makeup-ultra-fast-shaders'], 'MakeUp Ultra Fast'), ASTRAL]
 };
 
-// ---------- SA Explorer: одиночная игра, выживание, путешествия ----------
+// ---------- Vox Explorer: одиночная игра, выживание, путешествия ----------
 const EXPLORER_SA = {
-  id: 'explorer-sa', name: 'Explorer SA', icon: '', loader: 'fabric',
+  id: 'explorer-sa', name: 'Vox Explorer', icon: '', loader: 'fabric',
   desc: 'Для выживания и путешествий: карта и дальняя прорисовка, шейдеры, подсказки о блоках, живая природа и звуки, плавный интерфейс.',
   descEn: 'For survival and exploration: map and distant terrain, shaders, block info, living nature and sound, smooth UI.',
   core: ['fabric-api', 'sodium', 'iris'],
@@ -198,9 +198,9 @@ const EXPLORER_SA = {
   ]
 };
 
-// ---------- SA Lite: слабые ПК и ноутбуки ----------
+// ---------- Vox Lite: слабые ПК и ноутбуки ----------
 const LITE_SA = {
-  id: 'lite-sa', name: 'Lite SA', icon: '', loader: 'fabric', autoShader: false,
+  id: 'lite-sa', name: 'Vox Lite', icon: '', loader: 'fabric', autoShader: false,
   desc: 'Для слабых ПК и ноутбуков: всё, что убирает лаги и подвисания, и пара лёгких шейдеров на случай, если запас по FPS есть (по умолчанию выключены).',
   descEn: 'For weak PCs and laptops: everything that removes lag and stutter, plus a couple of light shaders for when you have spare FPS (off by default).',
   core: ['fabric-api', 'sodium'],
@@ -217,9 +217,9 @@ const LITE_SA = {
   shaders: [it("Sildur's Enhanced Default", ['sildurs-enhanced-default'], 'Sildurs Enhanced Default'), it('MakeUp - Ultra Fast', ['makeup-ultra-fast-shaders'], 'MakeUp Ultra Fast'), it('Complementary Reimagined', ['complementary-reimagined']), ASTRAL]
 };
 
-// ---------- SA Cinematic: красивые скриншоты и видео ----------
+// ---------- Vox Cinematic: красивые скриншоты и видео ----------
 const CINEMATIC_SA = {
-  id: 'cinematic-sa', name: 'Cinematic SA', icon: '', loader: 'fabric',
+  id: 'cinematic-sa', name: 'Vox Cinematic', icon: '', loader: 'fabric',
   desc: 'Для скриншотов и видео: тяжёлые шейдеры, дальняя прорисовка, анимации мобов и игрока, частицы, запись игры и свободная камера. Нужен мощный ПК.',
   descEn: 'For screenshots and video: heavy shaders, distant terrain, mob and player animations, particles, game recording and a free camera. Needs a strong PC.',
   core: ['fabric-api', 'sodium', 'iris'],

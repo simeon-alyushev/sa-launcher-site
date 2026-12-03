@@ -1,4 +1,4 @@
-// SA Community (интерфейс) в настоящем Chromium на preview.html?backend=1.   node scripts/test-community-ui.js
+// Vox Community (интерфейс) в настоящем Chromium на preview.html?backend=1.   node scripts/test-community-ui.js
 const assert = require('assert'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (_) { console.log('community ui: пропущено (нет Playwright)'); process.exit(0); }
 (async () => {
