@@ -53,6 +53,15 @@
       if (S.view === 'inst' && S.tab === 'mods') renderTab();
     };
   }
+  // Окошко после установки мода: что подтянулось автоматически, а что нужно поставить вручную
+  const DEPS = {
+    ru: { title: 'Установлены зависимости', need: t => `Моду «${t}» нужны другие моды — они установлены автоматически:`, miss: 'Не удалось найти (поставь вручную):', ok: 'Понятно' },
+    en: { title: 'Dependencies installed', need: t => `"${t}" needs other mods — they were installed automatically:`, miss: 'Could not find (install manually):', ok: 'Got it' }
+  };
+  const onDeps = d => {
+    const x = DEPS[L()] || DEPS.en;
+    modal(`<h2>${ic('check')} ${esc(x.title)}</h2>${d.installed.length ? `<p>${esc(x.need(d.title))}</p><ul>${d.installed.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${d.missing.length ? `<p style="color:#fbbf24">${esc(x.miss)}</p><ul>${d.missing.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<div class="foot"><button class="btn p" data-close>${esc(x.ok)}</button></div>`);
+  };
   const onUnstable = d => toast(`${d.title} ${d.version}: ${X().d.unstable(d)}`, '');
-  window.SAMods = { filter: filter_, bar, issues, replaceBtn, replace, setFilter: f => { filter = f; }, onUnstable, issueText };
+  window.SAMods = { filter: filter_, bar, issues, replaceBtn, replace, setFilter: f => { filter = f; }, onUnstable, onDeps, issueText };
 })();
