@@ -14,12 +14,14 @@ function parseVer(v) {
   const s = String(v == null ? '' : v).trim().replace(/^v/i, '');
   const m = s.match(/^(\d+(?:\.\d+)*)(.*)$/);
   if (!m) return null;
-  return { n: m[1].split('.').map(Number), pre: /^[-+]?(pre|rc|snapshot|alpha|beta)/i.test(m[2]) || /^[-+]\d*w\d/i.test(m[2]) };
+  const tag = (m[2].match(/^[-+]?(pre|rc|snapshot|alpha|beta)[.\-]?(\d+)?/i) || []);
+  return { n: m[1].split('.').map(Number), pre: !!tag[1] || /^[-+]\d*w\d/i.test(m[2]), pl: ({ alpha: 0, beta: 1, snapshot: 1, pre: 1, rc: 2 })[(tag[1] || '').toLowerCase()] || 0, pn: +(tag[2] || 0) };
 }
 function cmpVer(a, b) {
   const x = parseVer(a), y = parseVer(b); if (!x || !y) return 0;
   for (let i = 0; i < Math.max(x.n.length, y.n.length); i++) { const d = (x.n[i] || 0) - (y.n[i] || 0); if (d) return d < 0 ? -1 : 1; }
   if (x.pre !== y.pre) return x.pre ? -1 : 1;
+  if (x.pre) { if (x.pl !== y.pl) return x.pl < y.pl ? -1 : 1; if (x.pn !== y.pn) return x.pn < y.pn ? -1 : 1; }      // beta.4 новее beta.2, rc новее beta
   return 0;
 }
 
