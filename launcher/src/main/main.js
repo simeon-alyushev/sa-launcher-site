@@ -285,6 +285,15 @@ const handlers = {
   'inst:worlds': id => inst.listWorlds(id),
   'cat:project': id => MR.project(id),
   'cat:versions': ({ id, loaders, game_versions }) => MR.versions(id, { loaders, game_versions }),
+  // Окно «Что нового» после обновления: один раз на версию (версию запоминаем сразу, при показе)
+  'whatsnew:get': async () => {
+    const W = require('./core/whatsnew'), U = require('./core/util'), cur = app.getVersion(), d = W.decide({ last: store.settings.lastSeenVersion, current: cur, fresh: store.fresh });
+    if (d.remember) store.set({ lastSeenVersion: d.remember });
+    if (!d.show) return null;
+    let notes = [];
+    try { const r = await Promise.race([U.fetchJSON(`${cfg.siteUrl}/api/changelog?v=${encodeURIComponent(cur)}`), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]); notes = W.parseNotes(r && r.body); } catch (_) {}
+    return { version: cur, notes };
+  },
   'launcher:check': () => Upd.check(cfg.siteUrl, app.getVersion()),
   'launcher:update': async () => { try { return await Upd.install(cfg.siteUrl, shell, quitAll, pct => emit('progress', { task: 'launcher', label: 'SA Launcher', pct, done: pct >= 1 })); } finally { emit('progress', { task: 'launcher', done: true }); } },
   // ---- Minecraft: Bedrock Edition (только Windows) ----

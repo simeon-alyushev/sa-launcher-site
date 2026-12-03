@@ -1,7 +1,7 @@
 // Общие помощники: последний GitHub Release. Репозиторий задаётся переменной GITHUB_REPO (например "user/sa-launcher").
 // Необязательно: GITHUB_TOKEN (поднимает лимит GitHub API с 60 до 5000 запросов в час).
 // Заголовки и репозиторий общие для запросов к GitHub
-function gh(env) {
+export function gh(env) {
   const repo = String(env.GITHUB_REPO || '').trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('GITHUB_REPO не задан (Pages → Settings → Environment variables), пример: user/sa-launcher');
   return { repo, headers: { 'User-Agent': 'SA-Launcher-Site', Accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) } };
