@@ -3,7 +3,7 @@ const assert = require('assert'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (_) { console.log('community ui: пропущено (нет Playwright)'); process.exit(0); }
 (async () => {
   const b = await pw.chromium.launch(), page = await b.newPage({ viewport: { width: 1200, height: 800 } }), errs = [];
-  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  page.emulateMedia({ reducedMotion: 'reduce' }); page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await page.goto('file://' + path.join(__dirname, '../preview/preview.html') + '?backend=1'); await page.waitForTimeout(900);
   await page.evaluate(() => { S.settings.lang = 'ru'; }); await page.click('[data-go="community"]'); await page.waitForTimeout(400);
   assert((await page.textContent('#view')).includes('Лёгкая сборка'), 'каталог показывает сборки');
