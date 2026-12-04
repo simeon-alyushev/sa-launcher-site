@@ -129,7 +129,7 @@ async function syncBackend() {
 }
 const handlers = {
   'app:init': () => { if (!('uiMode' in store.settings)) store.set({ uiMode: store.fresh ? 'simple' : 'advanced', welcomed: !store.fresh }); return { settings: store.settings, accounts: store.accounts(), locale: app.getLocale(), site: cfg.siteUrl, platform: process.platform, version: app.getVersion(), dataDir: app.getPath('userData') }; },
-  'settings:set': patch => { const s = store.set(patch); if (win && patch.titleOverlay) win.setTitleBarOverlay(patch.titleOverlay); if ('discord' in patch || 'discordClientId' in patch) setupRpc(); if ('startup' in patch) { try { app.setLoginItemSettings({ openAtLogin: !!patch.startup }); } catch (_) {} } if ('uiScale' in patch && win) win.webContents.setZoomFactor((+patch.uiScale || 100) / 100); return s; },
+  'settings:set': patch => { const s = store.set(patch); if (patch && patch.voxPack === false) { try { inst.voxPackOff(); } catch (_) {} } if (win && patch.titleOverlay) win.setTitleBarOverlay(patch.titleOverlay); if ('discord' in patch || 'discordClientId' in patch) setupRpc(); if ('startup' in patch) { try { app.setLoginItemSettings({ openAtLogin: !!patch.startup }); } catch (_) {} } if ('uiScale' in patch && win) win.webContents.setZoomFactor((+patch.uiScale || 100) / 100); return s; },
 
   'auth:login': async () => {
     const acc = await auth.login(cfg, BrowserWindow, win);

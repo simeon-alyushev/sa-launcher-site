@@ -42,4 +42,25 @@ function install(gameDir, mc) {
   const z = build(mc); if (!z) return false;
   const d = path.join(gameDir, 'resourcepacks'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, NAME), z); return true;
 }
-module.exports = { NAME, packFormat, singleLogo, mcmeta, build, install };
+const ENTRY = 'file/' + NAME;
+// options.txt: resourcePacks:["vanilla","file/..."] — последний в списке имеет высший приоритет. Правим ТОЛЬКО эту строку и только наш пункт.
+function setEntry(gameDir, on, loader) {
+  const f = path.join(gameDir, 'options.txt'); let lines = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean) : [];
+  const i = lines.findIndex(l => l.startsWith('resourcePacks:')); let list = null;
+  if (i >= 0) { try { list = JSON.parse(lines[i].slice(14)); } catch (_) { return false; } if (!Array.isArray(list)) return false; }   // непонятный формат — не трогаем
+  const had = !!list && list.includes(ENTRY);
+  if (on && !had) { list = list || (loader === 'fabric' ? ['vanilla', 'fabric'] : ['vanilla']); list.push(ENTRY); }
+  else if (!on && had) list = list.filter(x => x !== ENTRY);
+  else return false;
+  const line = 'resourcePacks:' + JSON.stringify(list);
+  if (i >= 0) lines[i] = line; else lines.push(line);
+  fs.mkdirSync(gameDir, { recursive: true }); fs.writeFileSync(f, lines.join('\n') + '\n'); return true;
+}
+// Пак ставится ВСЕГДА (лежит в resourcepacks и виден в игре в списке паков). on — ещё и включается по умолчанию;
+// off — файл остаётся, options.txt не трогаем (игрок может включить пак в игре сам). Любая ошибка не мешает запуску.
+function apply(gameDir, mc, loader, on) {
+  try { if (!install(gameDir, mc)) return false; if (on) setEntry(gameDir, true, loader); return true; } catch (_) { return false; }
+}
+// Выключатель в лаунчере сняли: убираем наш пункт из options.txt (файл пака остаётся установленным)
+function disable(gameDir) { try { return setEntry(gameDir, false); } catch (_) { return false; } }
+module.exports = { NAME, ENTRY, setEntry, apply, disable, packFormat, singleLogo, mcmeta, build, install };

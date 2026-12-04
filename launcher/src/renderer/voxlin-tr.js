@@ -3,11 +3,11 @@
  * Рисуется одним canvas поверх интерфейса (pointer-events: none) только пока идёт переход, интерфейс остаётся кликабельным.
  * Повторное действие во время перехода мгновенно доигрывает прошлый. Каждый переход отключается в настройках. */
 Object.assign(LANGS.en.t, {
-  fxCube: '3D cube transitions', fxCubeD: 'Pages blow apart into cube fragments and reassemble', fxWx: 'Weather transition', fxWxD: 'The screen goes dark, breaks into cubes and the new world rebuilds itself', fxGlitch: 'Glitch effects', fxGlitchD: 'Short digital glitches when an animal appears and while the new weather stabilizes',
+  voxPack: 'Voxlin Pack enabled by default', voxPackD: 'The pack is always installed in every build. When on, it is also enabled in the game (Voxlin logo on the main menu), including in new builds. Nothing else changes', fxCube: '3D cube transitions', fxCubeD: 'Pages blow apart into cube fragments and reassemble', fxWx: 'Weather transition', fxWxD: 'The screen goes dark, breaks into cubes and the new world rebuilds itself', fxGlitch: 'Glitch effects', fxGlitchD: 'Short digital glitches when an animal appears and while the new weather stabilizes',
   fxHud: 'REBUILDING REALITY', fxHudD: 'a short intentional glitch — nothing is wrong'
 });
 Object.assign(LANGS.ru.t, {
-  fxCube: '3D-переходы с кубом', fxCubeD: 'Страницы разлетаются кубическими осколками и собираются заново', fxWx: 'Переход смены погоды', fxWxD: 'Экран темнеет, распадается на кубы, и новый мир собирается заново', fxGlitch: 'Глитч-эффекты', fxGlitchD: 'Короткие цифровые помехи при появлении животного и пока новая погода стабилизируется',
+  voxPack: 'Voxlin Pack включён по умолчанию', voxPackD: 'Пак всегда установлен в каждой сборке. Если включено — он ещё и включён в игре (логотип Voxlin на главном экране), в том числе в новых сборках. Остальное не меняется', fxCube: '3D-переходы с кубом', fxCubeD: 'Страницы разлетаются кубическими осколками и собираются заново', fxWx: 'Переход смены погоды', fxWxD: 'Экран темнеет, распадается на кубы, и новый мир собирается заново', fxGlitch: 'Глитч-эффекты', fxGlitchD: 'Короткие цифровые помехи при появлении животного и пока новая погода стабилизируется',
   fxHud: 'ПЕРЕСБОРКА РЕАЛЬНОСТИ', fxHudD: 'короткий намеренный глитч — всё в порядке'
 });
 

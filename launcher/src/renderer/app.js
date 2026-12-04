@@ -445,6 +445,7 @@ function viewSettings() {
   <h2 id="sx-ui">${esc(t('secUi'))}</h2><div class="card">
    <div class="setrow"><div class="grow"><b>${esc(t('fxTitle'))}</b><small>${esc(t('fxTitleD'))}</small></div></div>
    ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxWx'], ['fxGlitch']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
+   <div class="setrow"><div class="grow">${esc(t('voxPack'))}<small>${esc(t('voxPackD'))}</small></div><button class="sw ${s.voxPack !== false ? 'on' : ''}" data-tgf="voxPack"></button></div>
    <div class="setrow"><div class="grow">${esc(t('uiScale'))}</div><input type="range" id="gus" min="80" max="130" step="5" value="${s.uiScale || 100}"><b id="gusv" style="width:48px;text-align:right">${s.uiScale || 100}%</b></div>
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
    <div class="setrow"><div class="grow">${esc(t('anims'))}</div><button class="sw ${s.anims !== false ? 'on' : ''}" data-tgl="anims"></button></div>
