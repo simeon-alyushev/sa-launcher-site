@@ -92,10 +92,11 @@ const VoxFX = (() => {
   let sq = 0; const queue = () => { if (!sq) sq = requestAnimationFrame(() => { sq = 0; scatter(); }); };
   new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
 
+  let seen = null; const themeChanged = th => { const ch = seen !== null && seen !== th; seen = th; return ch; };
   function apply(s) {
     st = s || st; html.dataset.vx = envOn() ? '1' : '0';
     html.dataset.vxFloat = on('fxFloat') ? 'on' : 'off'; html.dataset.vxGlow = on('fxGlow') ? 'on' : 'off'; html.dataset.vxBg = on('fxBg') ? 'on' : 'off';
     run(); queue();
   }
-  return { apply, scatter, on, get running() { return !!raf; }, debug: () => ({ running: !!raf, frags: frags.length, fog: fog.length, floating: document.querySelectorAll('[data-vf]').length }) };
+  return { apply, scatter, themeChanged, on, get running() { return !!raf; }, debug: () => ({ running: !!raf, frags: frags.length, fog: fog.length, floating: document.querySelectorAll('[data-vf]').length }) };
 })();
