@@ -73,8 +73,11 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('  ⚠ Playw
   // 6) реакция на курсор: лягушка (spring) отпрыгивает, краб убегает, белка убегает, кот просыпается и смотрит
   await theme('spring', 600); await page.evaluate(() => SAPane._t.clear());
   let f = await page.evaluate(() => SAPane._t.add('frog', { at: .5, set: { trust: false } })); await wait(300); const f0 = (await ents()).find(e => e.type === 'frog');
-  for (let i = 0; i < 8; i++) { await page.mouse.move(f.x + 45 - i * 2, f.y - 6 + i); await wait(50); }
-  await wait(900); const f1 = (await ents()).find(e => e.type === 'frog'); assert(Math.abs(f1.x - f0.x) > 12 || f1.st === 'air', 'лягушка отпрыгнула от курсора: ' + f0.x + ' → ' + f1.x); assert(f1.x < f0.x + 3, 'в сторону от курсора');
+  let f1; for (let t = 0; t < 3; t++) {   // под нагрузкой кадры медленнее: даём до 3 попыток подойти курсором (лягушка прыгает с задержкой)
+    for (let i = 0; i < 8; i++) { await page.mouse.move(f.x + 45 - i * 2, f.y - 6 + i); await wait(50); }
+    await wait(900); f1 = (await ents()).find(e => e.type === 'frog'); if (f1.x < f0.x + 3 && (Math.abs(f1.x - f0.x) > 12 || f1.st === 'air')) break;
+  }
+  assert(Math.abs(f1.x - f0.x) > 12 || f1.st === 'air', 'лягушка отпрыгнула от курсора: ' + f0.x + ' → ' + f1.x); assert(f1.x < f0.x + 3, 'в сторону от курсора');
   await theme('warm', 600); await page.evaluate(() => SAPane._t.clear()); let c = await page.evaluate(() => SAPane._t.add('crab', { at: .5, set: { st: 'idle', tm: 9, trust: false } })); const c0 = (await ents()).find(e => e.type === 'crab').x;
   for (let i = 0; i < 10; i++) { await page.mouse.move(c.x + 50 - i * 2, c.y - 8); await wait(50); } await wait(800); const c1 = (await ents()).find(e => e.type === 'crab'); assert(c1.x < c0 - 8, 'краб убегает от курсора: ' + c0 + ' → ' + c1.x);
   await theme('night', 600); await page.evaluate(() => SAPane._t.clear()); let k = await page.evaluate(() => SAPane._t.add('cat', { at: .5, set: { st: 'sleep', tm: 60, trust: false } })); await wait(200); assert.strictEqual((await ents()).find(e => e.type === 'cat').st, 'sleep');

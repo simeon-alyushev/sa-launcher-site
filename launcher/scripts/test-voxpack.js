@@ -30,4 +30,16 @@ ok(JSON.parse(old['pack.mcmeta']).pack.pack_format === 15, 'mcmeta 1.20.1');
 const g = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-pack-')); fs.mkdirSync(path.join(g, 'resourcepacks')); fs.writeFileSync(path.join(g, 'resourcepacks', 'other.zip'), 'x');
 ok(P.install(g, '1.20.1') && fs.existsSync(path.join(g, 'resourcepacks', P.NAME)) && fs.readFileSync(path.join(g, 'resourcepacks', 'other.zip'), 'utf8') === 'x', 'install');
 ok(P.install(g, 'b1.7.3') === false, 'install для неподдерживаемой версии — ничего не делает');
+// этап 2: options.txt
+const rd = d => fs.readFileSync(path.join(d, 'options.txt'), 'utf8'), mk = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-opt-')); if (t != null) fs.writeFileSync(path.join(d, 'options.txt'), t); return d; };
+let d = mk('fov:70.0\nresourcePacks:["vanilla","file/Other.zip"]\nlang:ru_ru\n');
+ok(P.apply(d, '1.20.1', 'vanilla', true) && /resourcePacks:\["vanilla","file\/Other.zip","file\/VoxlinPack.zip"\]/.test(rd(d)) && rd(d).includes('fov:70.0') && rd(d).includes('lang:ru_ru'), 'включён последним, остальное цело');
+P.apply(d, '1.20.1', 'vanilla', true); ok((rd(d).match(/VoxlinPack/g) || []).length === 1, 'повтор не дублирует');
+ok(P.disable(d) && !rd(d).includes('Voxlin') && rd(d).includes('file/Other.zip') && fs.existsSync(path.join(d, 'resourcepacks', P.NAME)), 'снятие включения убирает только наш пункт, файл пака остаётся');
+ok(P.disable(d) === false, 'повторное снятие — без изменений');
+d = mk('fov:70.0\n'); ok(P.apply(d, '1.20.1', 'vanilla', false) && fs.existsSync(path.join(d, 'resourcepacks', P.NAME)) && rd(d) === 'fov:70.0\n', 'выкл: пак установлен, options.txt не тронут');
+d = mk(null); ok(P.apply(d, '1.20.1', 'fabric', true) && rd(d).trim() === 'resourcePacks:["vanilla","fabric","file/VoxlinPack.zip"]', 'нет options.txt — создаётся с fabric');
+d = mk('resourcePacks:[кривой'); const before = rd(d); P.apply(d, '1.20.1', 'vanilla', true); ok(rd(d) === before, 'непонятный формат options.txt не трогаем');
+d = mk('fov:70.0\n'); P.apply(d, '1.16.5', 'vanilla', true); ok(rd(d).includes('fov:70.0') && rd(d).includes('resourcePacks:["vanilla","file/VoxlinPack.zip"]'), 'нет строки resourcePacks — добавляется');
+d = mk(null); ok(P.apply(d, 'b1.7.3', 'vanilla', true) === false && !fs.existsSync(path.join(d, 'options.txt')), 'неподдерживаемая версия — ничего');
 console.log('voxpack: ok (' + n + ')');

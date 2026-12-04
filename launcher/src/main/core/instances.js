@@ -64,9 +64,13 @@ class Instances {
   progress(task, label) { return (name, pct) => this.emit('progress', { task, label: name ? `${label} · ${name}` : label, pct }); }
   done(task) { this.emit('progress', { task, done: true }); }
 
+  // Выключили «Voxlin Pack по умолчанию»: снять его включение во всех сборках (сам пак остаётся установленным)
+  voxPackOff() { let n = 0; for (const i of this.list()) { try { if (require('./voxpack').disable(this.game(i.id))) n++; } catch (_) {} } return n; }
+
   create({ name, mc: mcv, loader = 'vanilla', loaderVersion = '', group = '' }) {
     let id = U.slug(name), n = 1; while (U.exists(this.path(id))) id = U.slug(name) + '-' + (++n);
     fs.mkdirSync(this.game(id), { recursive: true });
+    try { require('./voxpack').apply(this.game(id), mcv, loader, this.store.settings.voxPack !== false); } catch (_) {}   // Voxlin Pack есть в каждой новой сборке; включён по умолчанию, пока включён в настройках
     return this.write({ id, name, mc: mcv, loader, loaderVersion, group: String(group || '').trim().slice(0, 40), memory: 0, jvmArgs: '', javaPath: '', created: Date.now(), lastPlayed: 0, playtime: 0, versionId: '' });
   }
   // Настройки сборки (как в Prism). Пустое значение = «как в общих настройках». Всё проверяем и ограничиваем по размеру.
@@ -126,6 +130,7 @@ class Instances {
     this.running.set(id, null); this.emit('state', { id, running: true });
     const tail = []; const t1 = Date.now();
     try {
+      require('./voxpack').apply(this.game(id), i.mc, i.loader, st.voxPack !== false);   // Voxlin Pack: оформление игры (только для запуска из лаунчера)
       const child = await mc.launch({
         shared: this.shared, instDir: this.path(id), versionId: i.versionId, inst: i, account: acc, settings: st,
         quick, progress: this.progress(task, i.name), log: line => { tail.push(line); if (tail.length > 600) tail.shift(); this.emit('log', { id, line }); if (opts.probe) try { opts.probe.onLine(line); } catch (_) {} },
