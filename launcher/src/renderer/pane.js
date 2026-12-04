@@ -156,7 +156,7 @@ const SAPane = (() => {
   function spawnCreature() {
     const type = ({ spring: 'frog', autumn: 'squirrel', warm: 'crab', night: 'cat' })[theme]; if (!type) return;
     const up = list.filter(o => !o.floor && o.w >= 50 && o.t < H * .78), s = up.length ? pick(up) : randSurf(50); if (!s) return; const x = rnd(s.l + 10, s.r - 10), e = newEnt(type, s, clamp(x, 10, W - 10));
-    e.surf = null; e.st = 'air'; e.y = s.t - colH(s, e.x) - rnd(26, 70); e.a = 0; e.fr = 1; ents.push(e);
+    e.surf = null; e.st = 'air'; e.y = s.t - colH(s, e.x) - rnd(26, 70); e.a = 0; e.fr = 1; e.gl = 0; ents.push(e);
   }
   function spawnStatic() {
     const cnt = t => ents.filter(e => e.type === t).length;
@@ -244,6 +244,7 @@ const SAPane = (() => {
   function updEnt(e, dt) {
     e.T = tick; e.sq = e.squash || 0; e.run = e.flee > 0; if (e.st !== 'crouch' && e.st !== 'land') e.cr = 0;
     if (!e.stat && e.type !== 'plow') { e.bl -= dt; if (e.bl < -.13) e.bl = rnd(2, 6); if (e.flee > 0) e.flee -= dt; if (!leaving) { react(e, dt); pet(e, dt); } else { e.look.x *= .9; e.look.y *= .9; } }
+    if (e.gl !== undefined && e.gl < 9) e.gl += dt;                       // возраст появления — для короткого глитча при материализации
     if (leaving) e.a -= dt * (1 / .45); else if (e.a < 1 && e.st !== 'gone') e.a = Math.min(1, e.a + dt * 3);
     if (e.a <= 0 && (leaving || e.st === 'gone')) { e.dead = true; return; }
     if (!e.stat && e.type !== 'plow' && !leaving) { e.life -= dt; if (e.life <= 0) e.st = 'gone', e.a -= dt * 2; }
@@ -378,7 +379,28 @@ const SAPane = (() => {
   // Яркий диск с тёмно-оранжевым ободком, лучи и мягкое свечение; pointer-events:none, кнопок не касается.
   // Класс позы: смена класса (сидит ↔ идёт ↔ спит) проходит плавным наплывом .16 с вместо мгновенной подмены
   const poseOf = e => e.type === 'cat' ? (e.st === 'sleep' ? 0 : (e.st === 'sit' || e.st === 'look' || e.st === 'idle') ? 1 : 2) : e.type === 'squirrel' ? ((e.st === 'eat' || e.st === 'idle' || e.st === 'sit' || e.st === 'look') ? 1 : 2) : 0;
-  function drawEnt(e) {
+  // Появление животного: ~0.8 с цифровой «материализации» (блоки собираются, полосы сдвигаются, мерцание). Только при появлении — дальше рисуется как обычно.
+  const GLN = .8; let gT = null, gX = null;
+  function drawGlitched(e) {
+    if (!gT) { gT = document.createElement('canvas'); gT.width = 220; gT.height = 190; gX = gT.getContext('2d'); }
+    const real = cx, p = e.gl / GLN, fr = (tick * 14) | 0, hash = n => { const x = Math.sin(n * 127.1 + e.seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+    gX.setTransform(1, 0, 0, 1, 0, 0); gX.clearRect(0, 0, 220, 190); gX.setTransform(1, 0, 0, 1, 110 - e.x, 140 - e.y); cx = gX; try { drawEnt0(e); } finally { cx = real; }
+    const B = 6, ox = e.x - 110, oy = e.y - 140; real.save(); real.globalAlpha = 1;
+    for (let by = 0; by < 190; by += B) {
+      const dx = Math.round((hash(by + fr * 3) - .5) * (1 - p) * 22), band = hash(by * .37 + fr) < (1 - p) * .35;       // сдвиг полос
+      for (let bx = 0; bx < 220; bx += B) {
+        if (hash(bx * 1.7 + by * 3.1) > p * 1.25) continue;                                                      // блоки появляются постепенно
+        if (hash(bx + by + fr * 5) < (1 - p) * .22) continue;                                                    // мерцание
+        real.drawImage(gT, bx, by, B, B, ox + bx + dx, oy + by, B, B);
+        if (band) { real.globalAlpha = .35; real.drawImage(gT, bx, by, B, B, ox + bx + dx + 3, oy + by, B, B); real.globalAlpha = 1; }
+      }
+    }
+    real.fillStyle = 'rgba(190,130,255,.8)'; const n = Math.round((1 - p) * 9);
+    for (let i = 0; i < n; i++) { const s = 2 + hash(i + fr) * 4; real.globalAlpha = (1 - p) * .9; real.fillRect(e.x + (hash(i * 9 + fr) - .5) * 70, e.y - 4 - hash(i * 5 + fr * 2) * 56, s, s); }
+    real.restore();
+  }
+  function drawEnt(e) { if (e.gl !== undefined && e.gl < GLN && typeof VoxFX !== 'undefined' && VoxFX.on('fxGlitch') && !e.held) return drawGlitched(e); drawEnt0(e); }
+  function drawEnt0(e) {
     const al = A * clamp(e.a, 0, 1); if (al < .01) return; cx.globalAlpha = al; const wnd = SAWind.speed(SAWind.now());
     if (e.type === 'cat' || e.type === 'squirrel') { const pc = poseOf(e); if (e.pc === undefined) { e.pc = pc; e.lst = e.st; } if (pc !== e.pc) { e.xfPrev = e.lst; e.xfT = tick; e.pc = pc; } e.lst = e.st;
       const k = e.xfPrev ? clamp((tick - e.xfT) / .16, 0, 1) : 1;
@@ -496,7 +518,7 @@ const SAPane = (() => {
   }
   const count = () => ents.filter(e => !e.stat && e.type !== 'plow').length;
   return { _t: { plow(f) { plowT = 1e9; spawnPlow(f); }, snowman() { spawnStatic(); }, event() { evOn = true; ev.on = true; ev.t = 18; SAWind.setBoost(theme === 'cold' ? 1 : .7); ev.nextFlash = .3; }, mouse(x, y) { mouse.x = x; mouse.y = y; mouse.t = performance.now(); mouse.on = true; },
-    ents: () => ents.map(e => ({ trust: !!e.trust, held: !!e.held, type: e.type, st: e.st, x: Math.round(e.x), y: Math.round(e.y), nut: e.nut, dead: !!e.dead })),
+    ents: () => ents.map(e => ({ gl: e.gl, trust: !!e.trust, held: !!e.held, type: e.type, st: e.st, x: Math.round(e.x), y: Math.round(e.y), nut: e.nut, dead: !!e.dead })),
     // Тестовая расстановка: существо на самой широкой верхней поверхности (поверхность возвращается для расчётов)
     add(type, o = {}) { refresh(); const S = list.filter(q => !q.floor && q.el && q.el.isConnected && q.w > 120 && q.t > 60).sort((a, b) => b.w - a.w)[0] || floor, x = S.l + S.w * (o.at == null ? .5 : o.at), e = newEnt(type, S, x); Object.assign(e, o.set || {}); e.a = 1; e.life = 1e9; ents.push(e); return { x: Math.round(e.x), y: Math.round(e.y), l: Math.round(S.l), r: Math.round(S.r) }; },
     clear() { ents = []; spawnT = 1e9; staticT = 1e9; }, fill(n) { refresh(); for (const s of list) if (s.acc) s.acc.h.fill(Math.min(n, P().max - 1)); } }, setEvents(on) { evOn = on !== false; },  start, stop, setMax(n) { maxEnt = clamp(+n || 0, 0, 24); }, count, get max() { return maxEnt; },

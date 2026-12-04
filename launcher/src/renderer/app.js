@@ -96,9 +96,13 @@ function applyTheme(o = {}) {
     } else { delete r.dataset.mode; ['--bg', '--card', '--card2', '--tx', '--mu'].forEach(p => r.style.removeProperty(p)); }
     applyBg();
   };
-  VoxFX.apply(s);
-  SAWeather.setMax(s.paneMax == null ? 14 : s.paneMax); SAWeather.setEvents(s.wxEvents !== false); SAWeather.setStyle(s.animalStyle);
-  SAWeather.apply({ theme: s.theme, mode: wxMode(s), instant: !!o.instant, palette });
+  const run = () => {
+    VoxFX.apply(s);
+    SAWeather.setMax(s.paneMax == null ? 14 : s.paneMax); SAWeather.setEvents(s.wxEvents !== false); SAWeather.setStyle(s.animalStyle);
+    SAWeather.apply({ theme: s.theme, mode: wxMode(s), instant: !!o.instant, palette });
+  };
+  const changed = VoxFX.themeChanged(s.theme);
+  if (!o.instant && changed) VoxFX.weather(run); else { VoxFX.settle(); run(); }
 }
 const setS = patch => { Object.assign(S.settings, patch); applyTheme(); api('settings:set', patch).catch(() => {}); };
 
@@ -145,8 +149,10 @@ function renderRail() {
   SAWeather.sync();
 }
 function go(view, id) {
-  S.view = view; if (id !== undefined) S.instId = id;
-  renderRail(); renderView(); $('#view').scrollTop = 0;
+  const from = S.view; S.view = view; if (id !== undefined) S.instId = id;
+  renderRail();                                                      // подсветка вкладки — сразу, содержимое — в момент «взрыва» куба
+  const swap = () => { renderView(); $('#view').scrollTop = 0; };
+  if (view !== from) VoxFX.navigate(swap); else swap();
 }
 function loadHead(a) {
   if (!a || (a.p !== 'ms' && a.p !== 'ely') || S.heads[a.id] !== undefined) return; S.heads[a.id] = '';
@@ -438,7 +444,7 @@ function viewSettings() {
    ${adv() ? `<label class="lab">${esc(t('discordId'))}</label><input id="gdi" style="width:100%" placeholder="1234567890123456789" value="${esc(s.discordClientId || '')}">` : ''}</div>
   <h2 id="sx-ui">${esc(t('secUi'))}</h2><div class="card">
    <div class="setrow"><div class="grow"><b>${esc(t('fxTitle'))}</b><small>${esc(t('fxTitleD'))}</small></div></div>
-   ${[['fxFloat'], ['fxBg'], ['fxGlow']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
+   ${[['fxFloat'], ['fxBg'], ['fxGlow'], ['fxCube'], ['fxWx'], ['fxGlitch']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
    <div class="setrow"><div class="grow">${esc(t('uiScale'))}</div><input type="range" id="gus" min="80" max="130" step="5" value="${s.uiScale || 100}"><b id="gusv" style="width:48px;text-align:right">${s.uiScale || 100}%</b></div>
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
    <div class="setrow"><div class="grow">${esc(t('anims'))}</div><button class="sw ${s.anims !== false ? 'on' : ''}" data-tgl="anims"></button></div>
