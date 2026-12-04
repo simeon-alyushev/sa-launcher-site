@@ -20,6 +20,9 @@ function packFormat(mc) {
 // Логотип: с 1.21 — одна строка 256x64, раньше — две половины в текстуре 256x256
 const singleLogo = mc => cmp(parse(mc), [1, 21, 0]) >= 0;
 
+// Спрайтовый GUI появился в 1.20.2 (pack_format 18)
+const spriteGui = mc => (packFormat(mc) || 0) >= 18;
+
 function mcmeta(mc) {
   const f = packFormat(mc); if (f == null) return null;
   const desc = '§5Voxlin§r Launcher';
@@ -31,11 +34,19 @@ function mcmeta(mc) {
 function build(mc) {
   const meta = mcmeta(mc); if (!meta) return null;
   const logo = fs.readFileSync(path.join(ART, singleLogo(mc) ? 'logo_single.png' : 'logo_split.png'));
-  return U.writeZip([
+  const files = [
     { name: 'pack.mcmeta', data: Buffer.from(meta, 'utf8') },
     { name: 'pack.png', data: fs.readFileSync(path.join(ART, 'pack.png')) },
     { name: 'assets/minecraft/textures/gui/title/minecraft.png', data: logo },
-  ]);
+  ];
+  if (spriteGui(mc)) {   // 1.20.2+: кнопки — отдельные спрайты. Рамку растяжки (nine_slice) задаём так же, как в самой игре
+    const nine = Buffer.from(JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: 200, height: 20, border: 3 } } }));
+    for (const n of ['button', 'button_highlighted', 'button_disabled']) {
+      files.push({ name: 'assets/minecraft/textures/gui/sprites/widget/' + n + '.png', data: fs.readFileSync(path.join(ART, n + '.png')) });
+      files.push({ name: 'assets/minecraft/textures/gui/sprites/widget/' + n + '.png.mcmeta', data: nine });
+    }
+  }
+  return U.writeZip(files);
 }
 // Кладёт пак в <gameDir>/resourcepacks. Перезаписывает только свой файл. -> true/false
 function install(gameDir, mc) {
@@ -63,4 +74,4 @@ function apply(gameDir, mc, loader, on) {
 }
 // Выключатель в лаунчере сняли: убираем наш пункт из options.txt (файл пака остаётся установленным)
 function disable(gameDir) { try { return setEntry(gameDir, false); } catch (_) { return false; } }
-module.exports = { NAME, ENTRY, setEntry, apply, disable, packFormat, singleLogo, mcmeta, build, install };
+module.exports = { spriteGui, NAME, ENTRY, setEntry, apply, disable, packFormat, singleLogo, mcmeta, build, install };

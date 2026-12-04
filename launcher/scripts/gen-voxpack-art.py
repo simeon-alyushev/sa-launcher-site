@@ -38,3 +38,13 @@ for r, row in enumerate(G['V']):
     for c, v in enumerate(row):
         if v == '1': d.rectangle([8 + c * 9, 8 + r * 7, 8 + c * 9 + 8, 8 + r * 7 + 6], fill=(168, 85, 247, 255))
 ic.save(out + 'pack.png')
+# кнопки (1.20.2+: отдельные спрайты 200x20, девятислайсовая растяжка с рамкой 3 px). Острые углы, тёмная заливка, фиолетовая неоновая рамка
+def button(fill, edge, top, bot):
+    b = Image.new('RGBA', (200, 20), edge + (255,)); d = ImageDraw.Draw(b)
+    d.rectangle([1, 1, 198, 18], fill=fill + (255,))
+    d.rectangle([1, 1, 198, 1], fill=top + (255,)); d.rectangle([1, 18, 198, 18], fill=bot + (255,))   # светлая верхняя и тёмная нижняя грань внутри рамки
+    d.rectangle([2, 2, 197, 2], fill=top + (110,)); d.rectangle([2, 17, 197, 17], fill=bot + (110,))
+    return b
+button((24, 14, 46), (110, 48, 190), (60, 36, 100), (12, 6, 24)).save(out + 'button.png')
+button((46, 22, 84), (200, 150, 255), (110, 66, 180), (24, 10, 48)).save(out + 'button_highlighted.png')
+button((20, 18, 26), (58, 52, 70), (34, 30, 44), (14, 12, 18)).save(out + 'button_disabled.png')

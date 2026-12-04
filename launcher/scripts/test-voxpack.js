@@ -22,7 +22,12 @@ function entries(zip) {
 }
 const png = b => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20), sig: b.subarray(0, 8).toString('hex') });
 const old = entries(P.build('1.20.1')), neu = entries(P.build('1.21.4'));
-for (const e of [old, neu]) { ok(Object.keys(e).sort().join() === 'assets/minecraft/textures/gui/title/minecraft.png,pack.mcmeta,pack.png', 'состав пака: только логотип + мета'); ok(png(e['pack.png']).sig === '89504e470d0a1a0a', 'pack.png — PNG'); }
+ok(Object.keys(old).sort().join() === 'assets/minecraft/textures/gui/title/minecraft.png,pack.mcmeta,pack.png', '1.20.1: только логотип + мета (кнопки старого GUI — позже)');
+const B = 'assets/minecraft/textures/gui/sprites/widget/', want = ['button', 'button_highlighted', 'button_disabled'].flatMap(n => [B + n + '.png', B + n + '.png.mcmeta']);
+ok(Object.keys(neu).sort().join() === ['assets/minecraft/textures/gui/title/minecraft.png', 'pack.mcmeta', 'pack.png', ...want].sort().join(), '1.21.4: логотип + три спрайта кнопок с mcmeta');
+ok(JSON.parse(neu[B + 'button.png.mcmeta']).gui.scaling.border === 3 && png(neu[B + 'button.png']).w === 200 && png(neu[B + 'button.png']).h === 20, 'кнопка 200x20, рамка 3');
+ok(!P.spriteGui('1.20.1') && P.spriteGui('1.20.2') && P.spriteGui('1.21.8') && !P.spriteGui('b1.7.3'), 'спрайтовый GUI с 1.20.2');
+for (const e of [old, neu]) { ok(png(e['pack.png']).sig === '89504e470d0a1a0a', 'pack.png — PNG'); }
 const lo = png(old['assets/minecraft/textures/gui/title/minecraft.png']), ln = png(neu['assets/minecraft/textures/gui/title/minecraft.png']);
 ok(lo.w === 256 && lo.h === 256, 'старый макет 256x256'); ok(ln.w === 256 && ln.h === 64, 'новый макет 256x64');
 ok(JSON.parse(old['pack.mcmeta']).pack.pack_format === 15, 'mcmeta 1.20.1');
