@@ -168,6 +168,14 @@ details.faq summary::-webkit-details-marker{display:none}details.faq p{margin:0 
 .login .err{color:#f87171;font-size:13px;min-height:18px;padding:0 6px}
 .login .btn[disabled]{opacity:.6;pointer-events:none}
 .ely-ic{color:#4cb84c}
+/* шапка на телефоне: три ровных ряда вместо рваных переносов */
+@media(max-width:640px){
+ .wrap>.bar{flex-direction:column;align-items:stretch;gap:12px}
+ .wrap>.bar>.logo{align-self:center}
+ .wrap>.bar>.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px!important}
+ .wrap>.bar>.bar>.pill:nth-child(3){flex:1 1 100%;display:flex}.wrap>.bar>.bar>.pill:nth-child(3) select{width:100%}
+ .wrap>.bar>.bar>.btn.s{flex:1 1 0;min-width:0;padding:10px 8px!important;text-align:center;white-space:nowrap}
+}
 </style>
 </head>
 <body>
