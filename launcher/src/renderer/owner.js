@@ -57,7 +57,7 @@
   window.renderRail = function () {
     origRail.apply(this, arguments);
     const rail = document.querySelector('#rail .rail-in'); if (!rail || !devOn() || rail.querySelector('[data-go="owner"]')) return;
-    const b = document.createElement('button'); b.className = 'nav' + (S.view === 'owner' ? ' on' : ''); b.dataset.go = 'owner'; b.title = X('panel'); b.innerHTML = ic('bolt');
+    const b = document.createElement('button'); b.className = 'nav' + (S.view === 'owner' ? ' on' : ''); b.dataset.go = 'owner'; b.title = X('panel'); b.innerHTML = ic('bolt') + `<span class="nl">${esc(X('panel'))}</span>`;
     rail.insertBefore(b, rail.querySelector('[data-acc]'));
   };
   const origView = window.renderView;

@@ -109,7 +109,7 @@
   window.renderRail = function () {
     origRail.apply(this, arguments);
     const rail = document.querySelector('#rail .rail-in'); if (!rail || rail.querySelector('[data-go="community"]')) return;
-    const b = document.createElement('button'); b.className = 'nav q' + (S.view === 'community' ? ' on' : ''); b.dataset.go = 'community'; b.title = X('title'); b.innerHTML = ic('globe');
+    const b = document.createElement('button'); b.className = 'nav q' + (S.view === 'community' ? ' on' : ''); b.dataset.go = 'community'; b.title = X('title'); b.innerHTML = ic('globe') + `<span class="nl">${esc(X('title'))}</span>`;
     rail.insertBefore(b, rail.querySelector('.sp') || rail.querySelector('[data-acc]'));
   };
   const origView = window.renderView;

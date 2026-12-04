@@ -1,0 +1,68 @@
+/* Voxlin — облик: чёрный космос, фиолетовый неон, острые углы, парящие элементы, навигация внизу */
+:root{--r:0px;--r2:0px}
+[data-theme=voxlin]{--bg:#040208;--card:rgba(9,5,16,.84);--card2:rgba(30,18,50,.8);--tx:#ece6ff;--mu:#a094c0;--bd:color-mix(in srgb,var(--ac) 38%,transparent);--bl:0px;--sh:0 0 26px -10px var(--ac);color-scheme:dark}
+[data-theme=voxlin] html,html[data-theme=voxlin],html[data-theme=voxlin] body{background:#030207}
+
+/* никаких скруглений — ни у чего */
+*,*::before,*::after{border-radius:0!important}
+::-webkit-scrollbar-thumb{border-radius:0}
+input[type=range]::-webkit-slider-thumb{border-radius:0;width:14px;height:22px}
+
+/* ---------- фон: разлом в чёрном пространстве ---------- */
+#vx-bg,#vx-cv{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
+html[data-vx="1"] #vx-bg,html[data-vx="1"] #vx-cv{display:block}
+#vx-bg{overflow:hidden;background:#030207}
+#vx-bg i{position:absolute;inset:-4%;background:url(img/rift.jpg) center/cover no-repeat;opacity:.92;animation:vxdrift 80s ease-in-out infinite alternate;translate:calc(var(--mx,0)*-16px) calc(var(--my,0)*-10px)}
+#vx-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 22%,rgba(2,1,6,.8) 100%),linear-gradient(rgba(3,2,8,.38),rgba(3,2,8,.58))}
+@keyframes vxdrift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.1) translate(-1.5%,1%)}}
+html[data-vx-bg=off] #vx-bg i{animation:none}
+
+/* ---------- панели: неоновый контур вместо стекла ---------- */
+html[data-theme=voxlin] .surface,html[data-theme=voxlin] .card,html[data-theme=voxlin] .pill,html[data-theme=voxlin] .modal-box,html[data-theme=voxlin] .toast,html[data-theme=voxlin] .task,html[data-theme=voxlin] .rail-in{backdrop-filter:none;-webkit-backdrop-filter:none}
+.card,.modal-box,.rail-in,.toast,.task,.settop,.vlist,pre.log,.opt,.mode,.th{box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),0 0 18px -11px var(--ac)}
+.card{background-image:linear-gradient(135deg,color-mix(in srgb,var(--ac) 9%,transparent),transparent 46%)}
+.inst:hover,.bcard:hover,.mode:hover,.opt:hover,.th:hover{border-color:var(--ac);box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),0 0 28px -6px var(--ac)}
+.hero{background:linear-gradient(120deg,color-mix(in srgb,var(--ac) 26%,#07040d),rgba(7,4,13,.86) 68%);border-color:color-mix(in srgb,var(--ac) 60%,transparent);box-shadow:0 0 36px -14px var(--ac)}
+#modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(2,1,6,.74)}
+.modal-box{border-color:var(--ac);box-shadow:0 0 46px -12px var(--ac)}
+h1{text-transform:uppercase;letter-spacing:.1em;font-size:25px;text-shadow:0 0 18px color-mix(in srgb,var(--ac) 55%,transparent)}
+.hero h1{font-size:28px}
+h2{text-transform:uppercase;letter-spacing:.09em;font-size:14px;color:var(--mu)}
+
+/* кнопки */
+.btn{text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;padding:11px 18px}
+.btn.sm{padding:7px 12px;font-size:11.5px}
+.btn.p{box-shadow:0 0 18px -4px var(--ac),inset 0 0 0 1px color-mix(in srgb,#fff 25%,transparent)}
+.btn:hover{box-shadow:0 0 22px -4px var(--ac)}
+.pill button,.seg button,.langs button,.setnav button{text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.sw{width:46px;height:24px}.sw::after{top:3px;left:3px;width:16px;height:16px}.sw.on::after{left:25px}
+.sw.on{box-shadow:0 0 14px -3px var(--ac)}
+
+/* ---------- навигация внизу ---------- */
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.rail{grid-row:2;padding:4px 18px 14px;justify-content:center}
+.rail-in{flex:0 1 auto;flex-direction:row;align-items:center;justify-content:center;padding:6px 10px;gap:3px;overflow:visible;border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:rgba(6,3,12,.9)}
+.rail-in .logo{width:42px;height:42px;margin:0 12px 0 2px;border-radius:0;object-fit:contain;filter:drop-shadow(0 0 8px var(--ac))}
+.nav{width:auto;height:46px;padding:0 15px;display:inline-flex;align-items:center;gap:9px;border-radius:0;flex:none}
+.nav .nl{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.nav:hover{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.nav.on{background:color-mix(in srgb,var(--ac) 20%,transparent);color:var(--tx);box-shadow:inset 0 -2px 0 var(--ac),0 0 20px -6px var(--ac)}
+.sp{flex:none;width:18px;min-height:0}
+.rail-in .sep{height:26px;width:1px;margin:0 6px}
+.nav .hd.sm{width:24px;height:24px}
+@media(max-width:1560px){.nav .nl{display:none}.nav.on .nl{display:inline}.nav{padding:0 13px}}
+#dock{bottom:86px}#toasts{bottom:88px}
+
+/* ---------- парение ---------- */
+@keyframes vxf{from{translate:0 calc(var(--fa,4px)*-1)}to{translate:0 var(--fa,4px)}}
+html:not([data-vx-float=off]) [data-vf]{animation:vxf var(--fd,8s) ease-in-out var(--fp,0s) infinite alternate}
+html:not([data-vx-float=off]) #view.vin>[data-vf]{animation:vin .34s cubic-bezier(.2,.8,.2,1) both,vxf var(--fd,8s) ease-in-out var(--fp,0s) infinite alternate}
+
+/* ---------- пульсация неона ---------- */
+@keyframes vxp{50%{box-shadow:0 0 26px -2px var(--ac),inset 0 0 0 1px color-mix(in srgb,#fff 25%,transparent)}}
+html:not([data-vx-glow=off]) .btn.p,html:not([data-vx-glow=off]) .fab{animation:vxp 5s ease-in-out infinite}
+html:not([data-vx-glow=off]) .nav.on{animation:vxp 6s ease-in-out infinite}
+
+@media(prefers-reduced-motion:reduce){#vx-bg i{animation:none}}
+#view{padding:6px 30px 18px 30px}
+.nav.q .nl{font-size:11.5px}

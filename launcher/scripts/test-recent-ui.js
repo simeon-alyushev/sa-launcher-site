@@ -3,7 +3,7 @@ const assert = require('assert'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (_) { console.log('recent ui: пропущено (нет Playwright)'); process.exit(0); }
 (async () => {
   const b = await pw.chromium.launch(), page = await b.newPage({ viewport: { width: 1200, height: 800 } }), errs = [];
-  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  page.emulateMedia({ reducedMotion: 'reduce' }); page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await page.goto('file://' + path.join(__dirname, '../preview/preview.html') + '?recent=1'); await page.waitForTimeout(1200);
   await page.evaluate(() => { S.settings.lang = 'ru'; renderView(); }); await page.waitForTimeout(300);
   assert.strictEqual(await page.locator('#rail .rq, #rail [data-qw], #rail [data-qs]').count(), 0, 'в боковой панели значков миров и серверов больше нет');

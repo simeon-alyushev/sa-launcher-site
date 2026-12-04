@@ -51,7 +51,7 @@
   window.renderRail = function () {
     origRail.apply(this, arguments);
     const rail = document.querySelector('#rail .rail-in'); if (!rail || rail.querySelector('[data-go="updates"]')) return;
-    const b = document.createElement('button'); b.className = 'nav q' + (S.view === 'updates' ? ' on' : ''); b.dataset.go = 'updates'; b.title = X().title; b.innerHTML = ic('refresh'); const n = count(data);
+    const b = document.createElement('button'); b.className = 'nav q' + (S.view === 'updates' ? ' on' : ''); b.dataset.go = 'updates'; b.title = X().title; b.innerHTML = ic('refresh') + `<span class="nl">${esc(X().title)}</span>`; const n = count(data);
     if (n) b.insertAdjacentHTML('beforeend', `<i class="sdot" style="background:#fbbf24" title="${n}"></i>`);
     const sp = rail.querySelector('.sp'); rail.insertBefore(b, sp || rail.querySelector('[data-acc]'));
   };

@@ -17,7 +17,7 @@ const P = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
 
-const S = { settings: { lang: 'en', theme: 'dark', accent: '#4ade80' }, accounts: [], instances: [], view: 'home', instId: null, tab: 'mods', target: null, logs: {}, tasks: {}, site: '', catalog: { type: 'mod', q: '', loader: '', version: '', res: null, busy: false, page: 0, src: 'modrinth', hasNext: false }, popular: null, mcv: null, heads: {}, skins: null, skinSaved: null, skView: 'front' };
+const S = { settings: { lang: 'en', theme: 'voxlin', accent: '#a855f7' }, accounts: [], instances: [], view: 'home', instId: null, tab: 'mods', target: null, logs: {}, tasks: {}, site: '', catalog: { type: 'mod', q: '', loader: '', version: '', res: null, busy: false, page: 0, src: 'modrinth', hasNext: false }, popular: null, mcv: null, heads: {}, skins: null, skinSaved: null, skView: 'front' };
 // Причина, по которой автоисправление не тронуло мод или не смогло его исправить (коды из repair.js)
 const ERR_TEXT = { ru: { offline: 'нет интернета', protected: 'библиотека, на ней держатся другие моды', limit: 'слишком много отключений — остановлено', unconfirmed: 'только упомянут в отчёте — не отключён', missing: 'зависимость не найдена', depver: 'версия зависимости не подходит', nofix: 'исправить не удалось' },
   en: { offline: 'offline', protected: 'library other mods depend on', limit: 'too many disables — stopped', unconfirmed: 'only named in the report — left enabled', missing: 'dependency not found', depver: 'dependency version does not fit', nofix: 'could not be fixed' } };
@@ -28,8 +28,8 @@ const bdesc = b => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? b.de
 const api = (n, a) => sa.call(n, a);
 const LOADERS = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'];
 const LN = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
-const ACCENTS = ['#1bd96a', '#4f8cff', '#f87171'];   // как на сайте (Modrinth / Prism / Voxlin); 4-й вариант — свой цвет
-const THEMES = [['dark', '#0f1115', '#4ade80'], ['light', '#eef1f6', '#4ade80'], ['amoled', '#000', '#4ade80'], ['glass', 'linear-gradient(135deg,#7c5cff,#22b8ff 60%,#4ade80)', '#fff'], ['glasslight', 'linear-gradient(135deg,#ffd6e8,#cfe3ff 60%,#d9ffe8)', '#fff'], ['cold', 'linear-gradient(135deg,#0a1626,#7cc4ff)', '#fff'], ['warm', 'linear-gradient(135deg,#fff3dc,#ffb347)', '#fff'], ['autumn', 'linear-gradient(135deg,#1d120b,#e8742c)', '#fff'], ['spring', 'linear-gradient(135deg,#0b1a1c,#5ec8d8)', '#fff'], ['night', 'linear-gradient(135deg,#050816,#2b3a7a)', '#fff'], ['custom', 'conic-gradient(#f472b6,#facc15,#4ade80,#22d3ee,#a78bfa,#f472b6)', '#fff']];
+const ACCENTS = ['#a855f7', '#1bd96a', '#4f8cff', '#f87171'];   // как на сайте (Modrinth / Prism / Voxlin); 4-й вариант — свой цвет
+const THEMES = [['voxlin', 'radial-gradient(circle at 60% 40%,#6d28d9,#0a0612 62%)', '#a855f7'], ['dark', '#0f1115', '#4ade80'], ['light', '#eef1f6', '#4ade80'], ['amoled', '#000', '#4ade80'], ['glass', 'linear-gradient(135deg,#7c5cff,#22b8ff 60%,#4ade80)', '#fff'], ['glasslight', 'linear-gradient(135deg,#ffd6e8,#cfe3ff 60%,#d9ffe8)', '#fff'], ['cold', 'linear-gradient(135deg,#0a1626,#7cc4ff)', '#fff'], ['warm', 'linear-gradient(135deg,#fff3dc,#ffb347)', '#fff'], ['autumn', 'linear-gradient(135deg,#1d120b,#e8742c)', '#fff'], ['spring', 'linear-gradient(135deg,#0b1a1c,#5ec8d8)', '#fff'], ['night', 'linear-gradient(135deg,#050816,#2b3a7a)', '#fff'], ['custom', 'conic-gradient(#f472b6,#facc15,#4ade80,#22d3ee,#a78bfa,#f472b6)', '#fff']];
 
 /* ---------- утилиты ---------- */
 function lum(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
@@ -96,6 +96,7 @@ function applyTheme(o = {}) {
     } else { delete r.dataset.mode; ['--bg', '--card', '--card2', '--tx', '--mu'].forEach(p => r.style.removeProperty(p)); }
     applyBg();
   };
+  VoxFX.apply(s);
   SAWeather.setMax(s.paneMax == null ? 14 : s.paneMax); SAWeather.setEvents(s.wxEvents !== false); SAWeather.setStyle(s.animalStyle);
   SAWeather.apply({ theme: s.theme, mode: wxMode(s), instant: !!o.instant, palette });
 }
@@ -138,9 +139,9 @@ setInterval(() => { if (document.visibilityState === 'visible') refreshServers(f
 async function loadRecent() { try { S.recent = await api('inst:recent'); renderRail(); updRecent(); refreshServers(false); } catch (_) {} }
 function renderRail() {
   const a = cur(); loadHead(a);
-  const  nav = (v, i, tt) => `<button class="nav ${S.view === v || (v === 'library' && S.view === 'inst') ? 'on' : ''}" data-go="${v}" title="${esc(tt)}">${ic(i)}</button>`;
+  const  nav = (v, i, tt) => `<button class="nav ${S.view === v || (v === 'library' && S.view === 'inst') ? 'on' : ''}" data-go="${v}" title="${esc(tt)}">${ic(i)}<span class="nl">${esc(tt)}</span></button>`;
   $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="Voxlin" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
-  <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}</button>${nav('settings', 'gear', t('settings'))}</div>`;
+  <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}<span class="nl">${esc(a ? a.name : t('accounts'))}</span></button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }
 function go(view, id) {
@@ -425,7 +426,7 @@ function viewSettings() {
   <div class="setwrap"><div class="setmain">
   <h2 id="sx-mode" style="margin-top:6px">${esc(t('uiMode'))}</h2><div class="card"><div class="seg">${[['simple', t('modeSimple')], ['advanced', t('modeAdv')]].map(([k, n]) => `<button data-uimode="${k}" class="${(adv() ? 'advanced' : 'simple') === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div><div class="mu sm" style="margin-top:8px">${esc(adv() ? t('modeAdvD') : t('modeSimpleD'))}</div></div>
   <h2 id="sx-look">${esc(t('appearance'))}</h2><div class="card">
-   <label class="lab" style="margin-top:0">${esc(t('theme'))}</label><div class="themes">${THEMES.map(([k, bg, c]) => `<button class="th ${s.theme === k ? 'on' : ''}" data-th="${k}"><div class="pv" style="background:${bg};--c:${k === 'custom' ? '#fff' : s.accent}"></div>${esc(t({ dark: 'dark', light: 'light', amoled: 'amoled', glass: 'glass', glasslight: 'glass', cold: 'snow', warm: 'sun', autumn: 'leaves', spring: 'rain', night: 'night', custom: 'custom' }[k]))}${k === 'glasslight' ? ' ☀' : ''}</button>`).join('')}</div>
+   <label class="lab" style="margin-top:0">${esc(t('theme'))}</label><div class="themes">${THEMES.map(([k, bg, c]) => `<button class="th ${s.theme === k ? 'on' : ''}" data-th="${k}"><div class="pv" style="background:${bg};--c:${k === 'custom' ? '#fff' : s.accent}"></div>${esc(t({ voxlin: 'themeVoxlin', dark: 'dark', light: 'light', amoled: 'amoled', glass: 'glass', glasslight: 'glass', cold: 'snow', warm: 'sun', autumn: 'leaves', spring: 'rain', night: 'night', custom: 'custom' }[k]))}${k === 'glasslight' ? ' ☀' : ''}</button>`).join('')}</div>
    <label class="lab">${esc(t('accent'))}</label><div class="row wrap">${ACCENTS.map(c => `<button class="swatch ${s.accent === c ? 'on' : ''}" data-acc-c="${c}" style="background:${c}"></button>`).join('')}<label class="swatch cust ${ACCENTS.includes(s.accent) ? '' : 'on'}" title="${esc(t('custom'))}" style="background:${ACCENTS.includes(s.accent) ? 'conic-gradient(#f87171,#facc15,#4ade80,#22d3ee,#4f8cff,#a78bfa,#f87171)' : esc(s.accent)}"><input type="color" id="accc" value="${esc(s.accent)}" style="opacity:0;width:100%;height:100%;cursor:pointer"></label></div>
    ${s.theme === 'custom' ? `<div class="row gap wrap" style="margin-top:6px"><div><label class="lab">${esc(t('bg'))}</label><input type="color" id="cbg" value="${esc(s.customBg)}"></div><div><label class="lab">${esc(t('card'))}</label><input type="color" id="ccd" value="${esc(s.customCard)}"></div></div>${bgSettingsHTML()}` : ''}</div>
   <h2 id="sx-lang">${esc(t('language'))}</h2><div class="langs">${LANG_LIST.map(([c, n]) => `<button class="${s.lang === c ? 'on' : ''}" data-lang="${c}">${esc(n)}</button>`).join('')}</div>
@@ -436,6 +437,8 @@ function viewSettings() {
    <div style="margin-top:10px"><div class="setrow"><div class="grow">${esc(t('autoMem'))}<small>${esc(t('autoMemD'))}</small></div><button class="sw ${s.autoMem ? 'on' : ''}" data-tgf="autoMem"></button></div><div class="setrow"><div class="grow">${esc(t('aikar'))}<small>${esc(t('aikarD'))}</small></div><button class="sw ${s.aikar ? 'on' : ''}" data-tgf="aikar"></button></div><div class="setrow"><div class="grow">${esc(t('minimize'))}</div><button class="sw ${s.minimizeOnLaunch ? 'on' : ''}" data-tgf="minimizeOnLaunch"></button></div><div class="setrow"><div class="grow">${esc(t('reopen'))}</div><button class="sw ${s.reopen ? 'on' : ''}" data-tgf="reopen"></button></div><div class="setrow"><div class="grow">${esc(t('cslOn'))}<small>${esc(t('cslOnD'))}</small></div><button class="sw ${s.skinLoader === true ? 'on' : ''}" data-tgf="skinLoader"></button></div><div class="setrow"><div class="grow">${esc(t('sleepUI'))}<small>${esc(t('sleepUID'))}</small></div><button class="sw ${s.sleepUI !== false ? 'on' : ''}" data-tgf="sleepUI"></button></div><div class="setrow"><div class="grow">${esc(t('openLogs'))}</div><button class="sw ${s.openLogs ? 'on' : ''}" data-tgf="openLogs"></button></div><div class="setrow"><div class="grow">${esc(t('notify'))}</div><button class="sw ${s.notify !== false ? 'on' : ''}" data-tgl="notify"></button></div><div class="setrow"><div class="grow">${esc(t('autoFix'))}</div><button class="sw ${s.autoFix !== false ? 'on' : ''}" data-tgl="autoFix"></button></div><div class="setrow"><div class="grow">${esc(t('chkSet'))}<small>${esc(t('chkSetD'))}</small></div><button class="sw ${s.compatCheck !== false ? 'on' : ''}" data-tgl="compatCheck"></button></div><div class="setrow"><div class="grow">${esc(t('perfSet'))}<small>${esc(t('perfSetD'))}</small></div><button class="sw ${s.perfMonitor !== false ? 'on' : ''}" data-tgl="perfMonitor"></button></div><div class="setrow"><div class="grow">${esc(t('preflight'))}<small>${esc(t('preflightD'))}</small></div><button class="sw ${s.preflight !== false ? 'on' : ''}" data-tgl="preflight"></button></div><div class="setrow"><div class="grow">${esc(t('skinLoader'))}<small>${esc(t('skinLoaderD'))}</small></div><button class="sw ${s.skinLoader !== false ? 'on' : ''}" data-tgl="skinLoader"></button></div><div class="setrow"><div class="grow">${esc(t('bkpAuto'))}<small>${esc(t('bkpAutoD'))}</small></div><button class="sw ${s.backupWorlds !== false ? 'on' : ''}" data-tgl="backupWorlds"></button></div><div class="setrow"><div class="grow">${esc(t('discord'))}</div><button class="sw ${s.discord !== false ? 'on' : ''}" data-tgl="discord"></button></div></div>
    ${adv() ? `<label class="lab">${esc(t('discordId'))}</label><input id="gdi" style="width:100%" placeholder="1234567890123456789" value="${esc(s.discordClientId || '')}">` : ''}</div>
   <h2 id="sx-ui">${esc(t('secUi'))}</h2><div class="card">
+   <div class="setrow"><div class="grow"><b>${esc(t('fxTitle'))}</b><small>${esc(t('fxTitleD'))}</small></div></div>
+   ${[['fxFloat'], ['fxBg'], ['fxGlow']].map(([k]) => `<div class="setrow"><div class="grow">${esc(t(k))}<small>${esc(t(k + 'D'))}</small></div><button class="sw ${s[k] !== false ? 'on' : ''}" data-fx="${k}"></button></div>`).join('')}
    <div class="setrow"><div class="grow">${esc(t('uiScale'))}</div><input type="range" id="gus" min="80" max="130" step="5" value="${s.uiScale || 100}"><b id="gusv" style="width:48px;text-align:right">${s.uiScale || 100}%</b></div>
    <div class="setrow"><div class="grow">${esc(t('blur'))}</div><input type="range" id="gbl" min="0" max="60" step="2" value="${s.blur == null ? 30 : s.blur}"></div>
    <div class="setrow"><div class="grow">${esc(t('anims'))}</div><button class="sw ${s.anims !== false ? 'on' : ''}" data-tgl="anims"></button></div>
@@ -1212,6 +1215,7 @@ document.addEventListener('click', async e => {
   if ((b = q('[data-ver]'))) return versionModal(b.dataset.ver);
   if (q('[data-launcher-upd]')) return updateLauncher();
   if ((b = q('[data-fixplay]'))) { closeModal(); return run(async () => { await api('inst:play', b.dataset.fixplay); }); }
+  if ((b = q('[data-fx]'))) { const k = b.dataset.fx, v = S.settings[k] === false; b.classList.toggle('on', v); return setS({ [k]: v }); }
   if ((b = q('[data-tgf]'))) { const k = b.dataset.tgf, v = k === 'wxEvents' ? S.settings[k] === false : !S.settings[k]; b.classList.toggle('on', v); if (k === 'wxEvents') SAWeather.setEvents(v); return setS({ [k]: v }); }
   if (q('[data-clrcache]')) return run(async () => { const n = await api('app:clearCache'); toast(t('cleared') + ' · ' + (n / 1048576).toFixed(0) + ' MB ' + t('freed'), 'ok'); });
   if (q('[data-opendata]')) return api('app:openData');
@@ -1345,6 +1349,7 @@ document.addEventListener('click', async ev => {
   const info = await api('app:init'); Object.assign(S, { accounts: info.accounts, site: info.site, version: info.version, platform: info.platform });
   Object.assign(S.settings, info.settings);
   if (!S.settings.lang) { const l = (info.locale || 'en').toLowerCase().slice(0, 2); S.settings.lang = LANGS[l] ? l : 'en'; api('settings:set', { lang: S.settings.lang }).catch(() => {}); }
+  if (!S.settings.designV) { const p = { designV: 2 }; if (S.settings.theme === 'dark') p.theme = 'voxlin'; if (S.settings.accent === '#4ade80') p.accent = '#a855f7'; Object.assign(S.settings, p); api('settings:set', p).catch(() => {}); }   // новый облик: тёмная тема и зелёный акцент прежнего дизайна → Voxlin (свои выборы не трогаем)
   applyTheme({ instant: true }); await refresh(); renderRail(); renderView(); loadRecent();
   if (S.settings.welcomed === false) welcome(1);
   api('app:pendingLink').then(l => { if (l) deepLink(l); }).catch(() => {});
