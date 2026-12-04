@@ -1,7 +1,7 @@
 'use strict';
 // Voxlin Pack — ресурс-пак для самой игры: на главном экране вместо MINECRAFT надпись VOXLIN. Остальные текстуры игры не трогаются.
 // Этап 1: сборка пака (zip) под версию игры. Подключение к сборкам и переключатель — отдельный этап.
-const fs = require('fs'), path = require('path'), U = require('./util');
+const fs = require('fs'), path = require('path'), U = require('./util'), PNG = require('./png');
 const ART = path.join(__dirname, '..', 'assets', 'voxpack');
 const NAME = 'VoxlinPack.zip';
 
@@ -31,7 +31,19 @@ function mcmeta(mc) {
   return JSON.stringify({ pack }, null, 1);
 }
 // -> Buffer zip или null, если для версии пак не делается
-function build(mc) {
+// Старый GUI (до 1.20.2): кнопки лежат в widgets.png вместе с панелью предметов и т.п. Берём ОРИГИНАЛ из клиента игры и перекрашиваем только три кнопки
+// (отключённая, обычная, наведённая — 200x20 в точках y=46/66/86), остальное остаётся как есть. clientJar — Buffer jar или null.
+function legacyWidgets(clientJar) {
+  try {
+    if (!clientJar) return null; const orig = U.readZip(clientJar).read('assets/minecraft/textures/gui/widgets.png'); if (!orig) return null;
+    const img = PNG.decode(orig); if (!img || img.w !== 256 || img.h !== 256) return null;   // нестандартная текстура — не трогаем
+    for (const [n, y] of [['button_disabled', 46], ['button', 66], ['button_highlighted', 86]]) {
+      const b0 = PNG.decode(fs.readFileSync(path.join(ART, n + '.png'))), b = b0 && { w: b0.w, h: 20, data: b0.data.subarray(0, b0.w * 20 * 4) }; if (!b || !PNG.blit(img, b, 0, y)) return null;
+    }
+    return PNG.encode(img);
+  } catch (_) { return null; }
+}
+function build(mc, clientJar) {
   const meta = mcmeta(mc); if (!meta) return null;
   const logo = fs.readFileSync(path.join(ART, singleLogo(mc) ? 'logo_single.png' : 'logo_split.png'));
   const files = [
@@ -40,17 +52,19 @@ function build(mc) {
     { name: 'assets/minecraft/textures/gui/title/minecraft.png', data: logo },
   ];
   if (spriteGui(mc)) {   // 1.20.2+: кнопки — отдельные спрайты. Рамку растяжки (nine_slice) задаём так же, как в самой игре
-    const nine = Buffer.from(JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: 200, height: 20, border: 3 } } }));
+    const gui = { type: 'nine_slice', width: 200, height: 20, border: 3 };
     for (const n of ['button', 'button_highlighted', 'button_disabled']) {
+      // наведённая кнопка анимирована: 8 кадров 200x20 друг под другом, плавная пульсация (interpolate)
+      const meta = n === 'button_highlighted' ? { gui: { scaling: gui }, animation: { width: 200, height: 20, frametime: 3, interpolate: true } } : { gui: { scaling: gui } };
       files.push({ name: 'assets/minecraft/textures/gui/sprites/widget/' + n + '.png', data: fs.readFileSync(path.join(ART, n + '.png')) });
-      files.push({ name: 'assets/minecraft/textures/gui/sprites/widget/' + n + '.png.mcmeta', data: nine });
+      files.push({ name: 'assets/minecraft/textures/gui/sprites/widget/' + n + '.png.mcmeta', data: Buffer.from(JSON.stringify(meta)) });
     }
-  }
+  } else { const w = legacyWidgets(clientJar); if (w) files.push({ name: 'assets/minecraft/textures/gui/widgets.png', data: w }); }   // до 1.20.2 — перекрашенные кнопки из оригинального widgets.png
   return U.writeZip(files);
 }
 // Кладёт пак в <gameDir>/resourcepacks. Перезаписывает только свой файл. -> true/false
-function install(gameDir, mc) {
-  const z = build(mc); if (!z) return false;
+function install(gameDir, mc, clientJar) {
+  const z = build(mc, clientJar); if (!z) return false;
   const d = path.join(gameDir, 'resourcepacks'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, NAME), z); return true;
 }
 const ENTRY = 'file/' + NAME;
@@ -69,9 +83,10 @@ function setEntry(gameDir, on, loader) {
 }
 // Пак ставится ВСЕГДА (лежит в resourcepacks и виден в игре в списке паков). on — ещё и включается по умолчанию;
 // off — файл остаётся, options.txt не трогаем (игрок может включить пак в игре сам). Любая ошибка не мешает запуску.
-function apply(gameDir, mc, loader, on) {
-  try { if (!install(gameDir, mc)) return false; if (on) setEntry(gameDir, true, loader); return true; } catch (_) { return false; }
+function apply(gameDir, mc, loader, on, jarPath) {
+  try { let jar = null; if (jarPath) try { jar = fs.readFileSync(jarPath); } catch (_) {}
+    if (!install(gameDir, mc, jar)) return false; if (on) setEntry(gameDir, true, loader); return true; } catch (_) { return false; }
 }
 // Выключатель в лаунчере сняли: убираем наш пункт из options.txt (файл пака остаётся установленным)
 function disable(gameDir) { try { return setEntry(gameDir, false); } catch (_) { return false; } }
-module.exports = { spriteGui, NAME, ENTRY, setEntry, apply, disable, packFormat, singleLogo, mcmeta, build, install };
+module.exports = { legacyWidgets, spriteGui, NAME, ENTRY, setEntry, apply, disable, packFormat, singleLogo, mcmeta, build, install };

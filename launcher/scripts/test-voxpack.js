@@ -26,6 +26,8 @@ ok(Object.keys(old).sort().join() === 'assets/minecraft/textures/gui/title/minec
 const B = 'assets/minecraft/textures/gui/sprites/widget/', want = ['button', 'button_highlighted', 'button_disabled'].flatMap(n => [B + n + '.png', B + n + '.png.mcmeta']);
 ok(Object.keys(neu).sort().join() === ['assets/minecraft/textures/gui/title/minecraft.png', 'pack.mcmeta', 'pack.png', ...want].sort().join(), '1.21.4: логотип + три спрайта кнопок с mcmeta');
 ok(JSON.parse(neu[B + 'button.png.mcmeta']).gui.scaling.border === 3 && png(neu[B + 'button.png']).w === 200 && png(neu[B + 'button.png']).h === 20, 'кнопка 200x20, рамка 3');
+const an = JSON.parse(neu[B + 'button_highlighted.png.mcmeta']).animation, hl = png(neu[B + 'button_highlighted.png']);
+ok(an && an.width === 200 && an.height === 20 && an.interpolate === true && hl.w === 200 && hl.h === 20 * 8 && !JSON.parse(neu[B + 'button.png.mcmeta']).animation, 'наведённая анимирована: 8 кадров 200x20, остальные статичны');
 ok(!P.spriteGui('1.20.1') && P.spriteGui('1.20.2') && P.spriteGui('1.21.8') && !P.spriteGui('b1.7.3'), 'спрайтовый GUI с 1.20.2');
 for (const e of [old, neu]) { ok(png(e['pack.png']).sig === '89504e470d0a1a0a', 'pack.png — PNG'); }
 const lo = png(old['assets/minecraft/textures/gui/title/minecraft.png']), ln = png(neu['assets/minecraft/textures/gui/title/minecraft.png']);
@@ -47,4 +49,20 @@ d = mk(null); ok(P.apply(d, '1.20.1', 'fabric', true) && rd(d).trim() === 'resou
 d = mk('resourcePacks:[кривой'); const before = rd(d); P.apply(d, '1.20.1', 'vanilla', true); ok(rd(d) === before, 'непонятный формат options.txt не трогаем');
 d = mk('fov:70.0\n'); P.apply(d, '1.16.5', 'vanilla', true); ok(rd(d).includes('fov:70.0') && rd(d).includes('resourcePacks:["vanilla","file/VoxlinPack.zip"]'), 'нет строки resourcePacks — добавляется');
 d = mk(null); ok(P.apply(d, 'b1.7.3', 'vanilla', true) === false && !fs.existsSync(path.join(d, 'options.txt')), 'неподдерживаемая версия — ничего');
+// этап 3b: старый GUI — перекрашиваем только кнопки в оригинальном widgets.png из «клиента»
+const PNG = require('../src/main/core/png'), U = require('../src/main/core/util');
+const fake = { w: 256, h: 256, data: Buffer.alloc(256 * 256 * 4) }; for (let i = 0; i < 256 * 256; i++) { fake.data[i * 4] = i & 255; fake.data[i * 4 + 1] = (i >> 8) & 255; fake.data[i * 4 + 2] = 77; fake.data[i * 4 + 3] = 255; }
+const rt = PNG.decode(PNG.encode(fake)); ok(rt && rt.w === 256 && rt.data.equals(fake.data), 'PNG: запись → чтение без потерь');
+const jar = U.writeZip([{ name: 'assets/minecraft/textures/gui/widgets.png', data: PNG.encode(fake) }, { name: 'x.class', data: Buffer.from('x') }]);
+const wb = P.legacyWidgets(jar), wi = PNG.decode(wb), px = (im, x, y) => [...im.data.subarray((y * 256 + x) * 4, (y * 256 + x) * 4 + 4)].join();
+ok(wi && px(wi, 5, 10) === px(fake, 5, 10) && px(wi, 200, 66) === px(fake, 200, 66) && px(wi, 0, 120) === px(fake, 0, 120) && px(wi, 100, 45) === px(fake, 100, 45) && px(wi, 100, 106) === px(fake, 100, 106), 'вне кнопок пиксели не тронуты (панель предметов цела)');
+const btn0 = PNG.decode(fs.readFileSync(path.join(__dirname, '..', 'src/main/assets/voxpack/button_highlighted.png'))), btn = { w: 200, h: 20, data: btn0.data.subarray(0, 200 * 20 * 4) };
+const pb = (x, y) => [...btn.data.subarray((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)].join();
+ok(px(wi, 0, 86) === pb(0, 0) && px(wi, 199, 105) === pb(199, 19) && px(wi, 50, 90) === pb(50, 4) && px(wi, 0, 86) !== px(fake, 0, 86), 'три кнопки заменены (наведённая в y=86)');
+ok(P.legacyWidgets(null) === null && P.legacyWidgets(Buffer.from('nope')) === null && P.legacyWidgets(U.writeZip([{ name: 'a', data: Buffer.from('1') }])) === null, 'нет клиента / нет widgets.png — пропускаем');
+const small = U.writeZip([{ name: 'assets/minecraft/textures/gui/widgets.png', data: PNG.encode({ w: 512, h: 512, data: Buffer.alloc(512 * 512 * 4) }) }]); ok(P.legacyWidgets(small) === null, 'нестандартный размер — не трогаем');
+const e2 = entries(P.build('1.20.1', jar)); ok(Object.keys(e2).includes('assets/minecraft/textures/gui/widgets.png') && !Object.keys(entries(P.build('1.21.4', jar))).includes('assets/minecraft/textures/gui/widgets.png'), 'widgets.png только для версий до 1.20.2');
+ok(Object.keys(entries(P.build('1.20.1'))).length === 3, 'без клиента пак для старых версий остаётся рабочим (логотип)');
+const gj = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-jar-')), jp = path.join(gj, 'c.jar'); fs.writeFileSync(jp, jar); const gd = path.join(gj, 'g'); fs.mkdirSync(gd);
+ok(P.apply(gd, '1.19.2', 'vanilla', true, jp) && Object.keys(entries(fs.readFileSync(path.join(gd, 'resourcepacks', P.NAME)))).includes('assets/minecraft/textures/gui/widgets.png'), 'apply с клиентом кладёт пак с кнопками');
 console.log('voxpack: ok (' + n + ')');

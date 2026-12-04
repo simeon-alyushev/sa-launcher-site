@@ -48,3 +48,11 @@ def button(fill, edge, top, bot):
 button((24, 14, 46), (110, 48, 190), (60, 36, 100), (12, 6, 24)).save(out + 'button.png')
 button((46, 22, 84), (200, 150, 255), (110, 66, 180), (24, 10, 48)).save(out + 'button_highlighted.png')
 button((20, 18, 26), (58, 52, 70), (34, 30, 44), (14, 12, 18)).save(out + 'button_disabled.png')
+# анимация наведённой кнопки: 8 кадров, мягкая пульсация неона (кадры лежат друг под другом, 200x160)
+import math
+FR = 8; strip = Image.new('RGBA', (200, 20 * FR))
+for k in range(FR):
+    t = (math.sin(2 * math.pi * k / FR) + 1) / 2          # 0..1
+    mix = lambda a, b: tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    strip.paste(button(mix((40, 18, 76), (58, 28, 104)), mix((170, 118, 240), (226, 190, 255)), mix((100, 58, 170), (140, 90, 210)), (24, 10, 48)), (0, 20 * k))
+strip.save(out + 'button_highlighted.png')
