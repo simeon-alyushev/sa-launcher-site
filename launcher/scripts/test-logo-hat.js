@@ -19,5 +19,9 @@ let pw; try { pw = require('playwright'); } catch (_) { console.log('logo-hat: �
   await ev(() => { go('library'); }); await wait(300); check(await geo(), 'после смены вкладки');
   await page.setViewportSize({ width: 900, height: 700 }); await wait(500); check(await geo(), 'после изменения окна');
   await ev(() => { renderRail(); }); await wait(200); check(await geo(), 'после перерисовки панели');
+  // очки (солнечная погода) — ровно посередине рисунка, а не у нижнего края
+  await ev(() => setS({ theme: 'warm' })); await wait(3500);
+  const d = await ev(() => { const l = document.querySelector('.rail .logo').getBoundingClientRect(), g = document.querySelector('#wx-acc .sg').getBoundingClientRect(), L = l.width * .984; return { dy: ((g.top + g.height / 2) - (l.top + l.height * (.145 + .365))) / L, dx: ((g.left + g.width / 2) - (l.left + l.width * (.012 + .492))) / L }; });
+  assert(Math.abs(d.dy) < .04 && Math.abs(d.dx) < .03, 'очки по центру рисунка: ' + JSON.stringify(d));
   assert.deepStrictEqual(errs, [], errs.join('; ')); await b.close(); console.log('logo-hat: ok');
 })().catch(e => { console.error(e); process.exit(1); });
