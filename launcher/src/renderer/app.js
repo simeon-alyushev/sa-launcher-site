@@ -144,7 +144,7 @@ async function loadRecent() { try { S.recent = await api('inst:recent'); renderR
 function renderRail() {
   const a = cur(); loadHead(a);
   const  nav = (v, i, tt) => `<button class="nav ${S.view === v || (v === 'library' && S.view === 'inst') ? 'on' : ''}" data-go="${v}" title="${esc(tt)}">${ic(i)}<span class="nl">${esc(tt)}</span></button>`;
-  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="Voxlin" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
+  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="Voxlin" data-site data-box=".012,.145,.984,.73">${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
   <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}<span class="nl">${esc(a ? a.name : t('accounts'))}</span></button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }

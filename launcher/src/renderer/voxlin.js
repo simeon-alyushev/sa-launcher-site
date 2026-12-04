@@ -80,7 +80,7 @@ const VoxFX = (() => {
   rm.addEventListener && rm.addEventListener('change', () => apply(st));
 
   // ---------- парение: у каждого элемента своя фаза, период и размах (≤ 9 px в каждую сторону) ----------
-  const FLOAT = '.hero,.grid>.card,.bcard,.mode,.th,.rail .nav,.rail .logo,#view>.top .btn.p,.hero .btn';
+  const FLOAT = '.hero,.grid>.card,.bcard,.mode,.th,.rail .nav,#view>.top .btn.p,.hero .btn';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function scatter(root) {
     (root || document).querySelectorAll(FLOAT).forEach(e => {
