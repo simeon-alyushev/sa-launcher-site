@@ -1,4 +1,4 @@
-name = "sa-backend"
+name = "voxlin-backend"
 main = "src/index.mjs"
 compatibility_date = "2024-11-01"
 
@@ -6,8 +6,8 @@ compatibility_date = "2024-11-01"
 # и впишите полученный database_id ниже.
 [[d1_databases]]
 binding = "DB"
-database_name = "sa-backend"
-database_id = "ВСТАВЬТЕ-database_id-ИЗ-ВЫВОДА-КОМАНДЫ"
+database_name = "voxlin-backend"
+database_id = "ce8e67bb-fd2d-40ea-a59a-bd478dc0b010"
 
 # Раз в час: удаление просроченных тестовых аккаунтов и старых служебных записей
 [triggers]
