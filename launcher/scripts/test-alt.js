@@ -1,4 +1,4 @@
-// Замена недоступных модов сборки SA похожими.   node scripts/test-alt.js
+// Замена недоступных модов сборки Vox похожими.   node scripts/test-alt.js
 const assert = require('assert');
 const MR = require('../src/main/core/modrinth');
 const { Instances } = require('../src/main/core/instances');

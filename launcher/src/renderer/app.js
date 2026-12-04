@@ -1,5 +1,5 @@
 'use strict';
-/* SA Launcher — интерфейс. Работает через window.sa (preload). */
+/* Voxlin — интерфейс. Работает через window.sa (preload). */
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,11 +24,11 @@ const ERR_TEXT = { ru: { offline: 'нет интернета', protected: 'би�
 const repairErr = c => { const m = ERR_TEXT[S.settings.lang] || ERR_TEXT.en; return m[c] || ''; };
 const adv = () => S.settings.uiMode === 'advanced';
 const t = k => ((LANGS[S.settings.lang] || LANGS.en).t[k]) || LANGS.en.t[k] || k;
-const bdesc = b => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? b.desc : (b.descEn || b.desc);   // описание сборки SA: русское для ru/uk, иначе английское
+const bdesc = b => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? b.desc : (b.descEn || b.desc);   // описание сборки Vox: русское для ru/uk, иначе английское
 const api = (n, a) => sa.call(n, a);
 const LOADERS = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'];
 const LN = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
-const ACCENTS = ['#1bd96a', '#4f8cff', '#f87171'];   // как на сайте (Modrinth / Prism / SA); 4-й вариант — свой цвет
+const ACCENTS = ['#1bd96a', '#4f8cff', '#f87171'];   // как на сайте (Modrinth / Prism / Voxlin); 4-й вариант — свой цвет
 const THEMES = [['dark', '#0f1115', '#4ade80'], ['light', '#eef1f6', '#4ade80'], ['amoled', '#000', '#4ade80'], ['glass', 'linear-gradient(135deg,#7c5cff,#22b8ff 60%,#4ade80)', '#fff'], ['glasslight', 'linear-gradient(135deg,#ffd6e8,#cfe3ff 60%,#d9ffe8)', '#fff'], ['cold', 'linear-gradient(135deg,#0a1626,#7cc4ff)', '#fff'], ['warm', 'linear-gradient(135deg,#fff3dc,#ffb347)', '#fff'], ['autumn', 'linear-gradient(135deg,#1d120b,#e8742c)', '#fff'], ['spring', 'linear-gradient(135deg,#0b1a1c,#5ec8d8)', '#fff'], ['night', 'linear-gradient(135deg,#050816,#2b3a7a)', '#fff'], ['custom', 'conic-gradient(#f472b6,#facc15,#4ade80,#22d3ee,#a78bfa,#f472b6)', '#fff']];
 
 /* ---------- утилиты ---------- */
@@ -64,7 +64,7 @@ function wxMode(s) {
   return SAWeather.reduced() ? 'static' : 'full';
 }
 const bgItem = () => { const s = S.settings; return s.theme === 'custom' && (s.customBgs || []).find(b => b.id === s.customBgSel) || null; };
-const bgUrl = b => window.saBgUrl ? window.saBgUrl(b) : 'sa-bg://f/' + b.id + '?v=' + (b.v || 0);
+const bgUrl = b => window.saBgUrl ? window.saBgUrl(b) : 'vox-bg://f/' + b.id + '?v=' + (b.v || 0);
 let bgKey = '';
 // Свой фон: <img> (GIF проигрывается как анимация). В режиме экономии GIF заменяется первым кадром.
 function applyBg() {
@@ -139,7 +139,7 @@ async function loadRecent() { try { S.recent = await api('inst:recent'); renderR
 function renderRail() {
   const a = cur(); loadHead(a);
   const  nav = (v, i, tt) => `<button class="nav ${S.view === v || (v === 'library' && S.view === 'inst') ? 'on' : ''}" data-go="${v}" title="${esc(tt)}">${ic(i)}</button>`;
-  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="SA" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
+  $('#rail').innerHTML = `<div class="rail-in"><img class="logo" src="logo.png" alt="Voxlin" data-site>${nav('home', 'home', t('home'))}${nav('library', 'library', t('library'))}${nav('discover', 'compass', t('discover'))}${nav('builds', 'box', t('saBuilds'))}${nav('skins', 'shirt', t('skins'))}${S.platform === 'win32' ? nav('bedrock', 'gem', 'Bedrock') : ''}<div class="sp"></div>
   <button class="nav" data-acc title="${esc(t('accounts'))}">${a ? head(a) : ic('user')}</button>${nav('settings', 'gear', t('settings'))}</div>`;
   SAWeather.sync();
 }
@@ -171,7 +171,7 @@ const V = html => {
 /* ---------- Главная ---------- */
 function viewHome() {
   const a = cur(), recent = S.instances.slice(0, 4);
-  V(`<div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>SA Launcher</h1><div class="mu">${a ? esc(a.name) + ' · ' + 'Microsoft' : esc(t('noAcc'))}</div></div>
+  V(`<div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>Voxlin</h1><div class="mu">${a ? esc(a.name) + ' · ' + 'Microsoft' : esc(t('noAcc'))}</div></div>
    ${a ? '' : `<button class="btn p" data-acc>${ic('user')}${esc(t('signIn'))}</button>`}<button class="btn p" data-new>${ic('plus')}${esc(t('newInst'))}</button></div>
    <h2>${esc(t('recent'))}</h2>${recent.length ? `<div class="grid">${recent.map(instCard).join('')}</div>` : `<div class="card empty">${esc(t('emptyLib'))}</div>`}<div id="recq">${recentHome()}</div>
    <h2>${esc(t('popular'))}</h2><div id="pop" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S.popular ? S.popular.map(projCard).join('') : `<div class="mu">${esc(t('loading'))}</div>`}</div>`);
@@ -179,7 +179,7 @@ function viewHome() {
 }
 const projCard = (h, i) => `<div class="card item" style="padding:14px;border-radius:26px;cursor:pointer" data-proj="${esc(h.id)}"><img class="ico" src="${esc(h.icon || '')}" alt=""><div class="grow"><b>${esc(h.title)}</b><div class="ds">${esc(h.desc)}</div><span class="mu sm">⬇ ${fmt(h.downloads)} · ${esc(h.author || '')}</span></div></div>`;
 
-/* ---------- Сборки SA ---------- */
+/* ---------- Сборки Vox ---------- */
 async function viewBuilds() {
   V(`<div class="top"><h1>${esc(t('saBuilds'))}</h1></div><p class="mu" style="margin-top:-6px">${esc(t('saBuildsD'))}</p><div class="mu">${esc(t('loading'))}</div>`);
   if (!S.builds) { try { S.builds = await api('build:list'); } catch (e) { return fail(e); } }
@@ -349,7 +349,7 @@ async function installProject(id, type, src) {
     return versionChoice(tg.id, id);
   });
 }
-// Deep link salauncher://install: подтверждение -> выбор сборки -> выбор версии (с предвыбранной запрошенной)
+// Deep link voxlin://install: подтверждение -> выбор сборки -> выбор версии (с предвыбранной запрошенной)
 async function deepLink(l) {
   if (!l) return;
   if (l.kind === 'build') { go('builds'); if (!S.builds) { try { S.builds = await api('build:list'); } catch (e) { return fail(e); } } if (!(S.builds || []).some(b => b.id === l.id)) return toast(t('dlBad'), 'err'); return buildModal(l.id); } S.pendingVer = l.version || ''; S.pendingSrc = l.src; S.pendingKind = l.type;
@@ -449,7 +449,7 @@ function viewSettings() {
    <div class="setrow"><div class="grow">${esc(t('startup'))}</div><button class="sw ${s.startup ? 'on' : ''}" data-tgf="startup"></button></div>
    <div class="setrow"><div class="grow">${esc(t('checkUpd'))}</div><button class="sw ${s.checkUpdates !== false ? 'on' : ''}" data-tgl="checkUpdates"></button></div>
    <div class="foot" style="margin-top:10px"><button class="btn" data-opendata>${ic('folder')}${esc(t('openData'))}</button><button class="btn" data-clrcache>${ic('trash')}${esc(t('clearCache'))}</button><button class="btn bad" data-resets>${ic('refresh')}${esc(t('resetS'))}</button></div></div>
-  <h2 id="sx-app">${esc(t('launcher'))}</h2><div class="card"><div class="row"><div class="grow"><b>SA Launcher ${esc(S.version || '')}</b><div class="mu sm" id="lstat">${esc(S.lupd ? (S.lupd.available ? t('newVer') + ': ' + S.lupd.latest : t('upToDate')) : '')}</div></div><button class="btn" data-go="about">${ic('info')}${esc(t('aboutBtn'))}</button><button class="btn p" data-launcher-upd>${ic('refresh')}${esc(t('updLauncher'))}</button></div></div>
+  <h2 id="sx-app">${esc(t('launcher'))}</h2><div class="card"><div class="row"><div class="grow"><b>Voxlin ${esc(S.version || '')}</b><div class="mu sm" id="lstat">${esc(S.lupd ? (S.lupd.available ? t('newVer') + ': ' + S.lupd.latest : t('upToDate')) : '')}</div></div><button class="btn" data-go="about">${ic('info')}${esc(t('aboutBtn'))}</button><button class="btn p" data-launcher-upd>${ic('refresh')}${esc(t('updLauncher'))}</button></div></div>
   <h2 id="sx-acc">${esc(t('accounts'))}</h2><div id="accs" class="card">${accountsHTML()}</div></div></div>`);
   setNav();
   if ($('#gdi')) $('#gdi').onchange = e => setS({ discordClientId: e.target.value.trim() });
@@ -561,7 +561,7 @@ function prismModal(sel = 'custom') {
   mount(sel);
 }
 // Поиск готовых сборок прямо в окне: Modrinth (.mrpack) и CurseForge (.zip)
-/* ---------- Мастер создания сборки SA (простой режим): версия и ядро → моды и ресурспаки → проверка → создать ---------- */
+/* ---------- Мастер создания сборки Vox (простой режим): версия и ядро → моды и ресурспаки → проверка → создать ---------- */
 let W = null;
 async function wizardModal() {
   if (!S.mcv) { try { S.mcv = await api('mc:versions'); } catch (e) { return fail(e); } }
@@ -1097,7 +1097,7 @@ function codeModal() {
 /* ---------- О лаунчере ---------- */
 function viewAbout() {
   const row = (n, d) => `<div class="setrow"><div class="grow"><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`;
-  V(`<button class="back" data-go="settings">${ic('back')}${esc(t('settings'))}</button><div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>SA Launcher ${esc(S.version || '')}</h1><div class="mu">${esc(t('aboutNoAds'))}</div></div></div>
+  V(`<button class="back" data-go="settings">${ic('back')}${esc(t('settings'))}</button><div class="hero"><img src="logo.png" style="width:84px;height:84px;border-radius:28px" alt=""><div class="grow"><h1>Voxlin ${esc(S.version || '')}</h1><div class="mu">${esc(t('aboutNoAds'))}</div></div></div>
   <h2>${esc(t('aboutSends'))}</h2><div class="card"><p class="mu sm" style="margin-top:0">${esc(t('aboutNothing'))}</p>
   ${row('Modrinth', t('aMr'))}${row('CurseForge', t('aCf'))}${row('Feed The Beast', t('aFtb'))}${row('Mojang', t('aMj'))}${row('Microsoft', t('aMs'))}${row(t('aLdr'), t('aLdrD'))}${row(S.site.replace(/^https?:\/\//, ''), t('aSite'))}${row(t('aExplicit'), t('aExplicitD'))}${row('Discord', t('aDc'))}</div>
   <h2>${esc(t('aboutNever'))}</h2><div class="card"><div class="chips"><span class="tag">${esc(t('aNoAds'))}</span><span class="tag">${esc(t('aNoTele'))}</span><span class="tag">${esc(t('aNoThird'))}</span><span class="tag">${esc(t('aLicense'))}</span></div></div>

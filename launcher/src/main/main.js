@@ -20,10 +20,12 @@ const { Skins } = require('./core/skins');
 const Cloud = require('./core/cloud');
 const { Backgrounds } = require('./core/bg');
 const BR = require('./core/bedrock');
-// sa-bg:// — отдача своих фонов из папки данных (иначе CSP интерфейса не пропустит локальные файлы)
-protocol.registerSchemesAsPrivileged([{ scheme: 'sa-bg', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+// vox-bg:// — отдача своих фонов из папки данных (иначе CSP интерфейса не пропустит локальные файлы)
+protocol.registerSchemesAsPrivileged([{ scheme: 'vox-bg', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-app.setName('SA Launcher');
+app.setName('Voxlin');
+// Данные старой установки лежат в папке под прежним названием — переносим до того, как что-то откроет хранилище.
+try { require('./core/migrate').migrateDataDir(app.getPath('appData'), app.getPath('userData')); } catch (_) {}
 // Флаги, влияющие на отрисовку (экономный режим Chromium и т.п.), не включаем: внешний вид должен оставаться как задумано.
 // Принудительная сборка мусора в основном процессе (нужна только для фоновой очистки ниже)
 let gcMain = null; try { require('v8').setFlagsFromString('--expose-gc'); gcMain = require('vm').runInNewContext('gc'); } catch (_) {}
@@ -35,7 +37,7 @@ if (!gotLock) { app.exit(0); }
 // ID приложения Discord (Rich Presence). Создайте приложение на https://discord.com/developers/applications
 // и вставьте Application ID в launcher/package.json -> "discordClientId" (или в настройках лаунчера).
 let win, store, inst, rpc, skins, bgs, backend; const started = new Map();
-// Deep link salauncher://install?... — ссылка из браузера/сайта. Если окно ещё не готово, ждёт в pendingLink.
+// Deep link voxlin://install?... — ссылка из браузера/сайта. Если окно ещё не готово, ждёт в pendingLink.
 const DL = require('./core/deeplink');
 let pendingLink = DL.fromArgv(process.argv), rendererReady = false;
 // Сон интерфейса (core/sleep.js): игра идёт, окно свёрнуто — окно закрывается, память Chromium освобождается; значок в трее возвращает его.
@@ -50,7 +52,7 @@ const sleeper = new (require('./core/sleep').Sleeper)({
     if (!on) { if (tray) { try { tray.destroy(); } catch (_) {} tray = null; } return; }
     try {
       tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '../renderer/logo.png')).resize({ width: 16, height: 16 }));
-      tray.setToolTip('SA Launcher — ' + ((store && store.settings.lang === 'ru') ? 'нажмите, чтобы открыть' : 'click to open'));
+      tray.setToolTip('Voxlin — ' + ((store && store.settings.lang === 'ru') ? 'нажмите, чтобы открыть' : 'click to open'));
       tray.on('click', () => sleeper.wake());
     } catch (_) {}
   }
@@ -61,7 +63,7 @@ function handleLink(raw) {
   pendingLink = l; showWin();
   if (rendererReady) { emit('deeplink', l); pendingLink = null; }
 }
-try { if (app.isPackaged) app.setAsDefaultProtocolClient('salauncher'); } catch (_) {}
+try { if (app.isPackaged) app.setAsDefaultProtocolClient('voxlin'); } catch (_) {}
 app.on('open-url', (e, url) => { e.preventDefault(); handleLink(url); }); // macOS
 const emit = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send('sa:event', ch, data); };
 
@@ -73,7 +75,7 @@ function createWindow() {
   rendererReady = false; sleeper.asleep = false; sleeper.visibleNow(); if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
   const dark = true;
   win = new BrowserWindow({
-    width: 1180, height: 760, minWidth: 940, minHeight: 600, show: false, title: 'SA Launcher',
+    width: 1180, height: 760, minWidth: 940, minHeight: 600, show: false, title: 'Voxlin',
     backgroundColor: '#0f1115', icon: path.join(__dirname, '../renderer/logo.png'),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#9aa3b2', height: 44 },
     webPreferences: { preload: path.join(__dirname, '../preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, enableWebSQL: false, webgl: false }   // проверка орфографии и WebGL лаунчеру не нужны — не грузим их в память
@@ -96,7 +98,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
 }
 
-// Публичная конфигурация SA (имена сборок, ссылки): берётся с Worker, кэшируется на диск и работает офлайн. Сервер может только переименовать сборки — не добавить код.
+// Публичная конфигурация Voxlin (имена сборок, ссылки): берётся с Worker, кэшируется на диск и работает офлайн. Сервер может только переименовать сборки — не добавить код.
 let remoteCfg = { builds: {}, links: {} };
 const remoteFile = () => require('path').join(app.getPath('userData'), 'remote-config.json');
 function applyRemote(c) {
@@ -140,7 +142,7 @@ const handlers = {
   'auth:cancel': () => auth.cancel(),
   'auth:remove': id => { store.removeAccount(id); syncBackend(); return { accounts: store.accounts(), selected: store.settings.selected }; },
   'auth:select': id => { store.set({ selected: id }); syncBackend(); return id; },
-  // Бэкенд SA (Firebase). Права владельца определяет сервер; здесь только состояние для интерфейса и вызовы из разрешённого списка
+  // Бэкенд Voxlin (Firebase). Права владельца определяет сервер; здесь только состояние для интерфейса и вызовы из разрешённого списка
   'backend:status': () => backend.status(),
   'backend:retry': () => syncBackend(),
   'backend:logout': () => backend.logout(),
@@ -160,7 +162,7 @@ const handlers = {
   'community:export': id => inst.communityExport(String(id)),
   'community:resolve': ({ items }) => inst.communityResolve(items),
   'wizard:plan': ({ mc: v, loader, items }) => inst.planContent(String(v), String(loader), items),
-  'wizard:create': o => inst.createFromPlan({ name: String(o.name || '').trim().slice(0, 80) || 'SA Build', mc: String(o.mc), loader: String(o.loader), loaderVersion: String(o.loaderVersion || ''), items: o.items }),
+  'wizard:create': o => inst.createFromPlan({ name: String(o.name || '').trim().slice(0, 80) || 'Vox Build', mc: String(o.mc), loader: String(o.loader), loaderVersion: String(o.loaderVersion || ''), items: o.items }),
   'inst:create': async o => { const i = inst.create(o); inst.prepare(i.id).catch(e => emit('error', { id: i.id, message: e.message })); return i; },
   'inst:update': ({ id, patch }) => inst.update(id, patch),
   'inst:delete': id => inst.remove(id),
@@ -286,7 +288,7 @@ const handlers = {
   'cat:project': id => MR.project(id),
   'cat:versions': ({ id, loaders, game_versions }) => MR.versions(id, { loaders, game_versions }),
   'launcher:check': () => Upd.check(cfg.siteUrl, app.getVersion()),
-  'launcher:update': async () => { try { return await Upd.install(cfg.siteUrl, shell, quitAll, pct => emit('progress', { task: 'launcher', label: 'SA Launcher', pct, done: pct >= 1 })); } finally { emit('progress', { task: 'launcher', done: true }); } },
+  'launcher:update': async () => { try { return await Upd.install(cfg.siteUrl, shell, quitAll, pct => emit('progress', { task: 'launcher', label: 'Voxlin', pct, done: pct >= 1 })); } finally { emit('progress', { task: 'launcher', done: true }); } },
   // ---- Minecraft: Bedrock Edition (только Windows) ----
   'bedrock:info': force => BR.info(!!force),
   'bedrock:launch': ({ edition, server }) => BR.launch(edition || 'release', server || null, u => shell.openExternal(u)),
@@ -319,14 +321,14 @@ function setupRpc() {
   const on = store.settings.discord !== false;
   const id = store.settings.discordClientId || require('../../package.json').discordClientId || '';
   if (rpc) { rpc.clear(); rpc.close(); rpc = null; }
-  if (on && id) { rpc = new Discord(id); rpc.set({ details: 'В лаунчере', state: 'SA Launcher', timestamps: { start: Date.now() }, assets: { large_image: 'logo', large_text: 'SA Launcher' } }); }
+  if (on && id) { rpc = new Discord(id); rpc.set({ details: 'В лаунчере', state: 'Voxlin', timestamps: { start: Date.now() }, assets: { large_image: 'logo', large_text: 'Voxlin' } }); }
 }
 // Presence: «Играет в <сборка>» на время игры
 function presence() {
   if (!rpc) return;
   const run = inst.list().filter(i => i.running)[0];
-  if (run) rpc.set({ details: 'Играет в Minecraft ' + run.mc, state: run.name + (run.loader !== 'vanilla' ? ' · ' + run.loader : ''), timestamps: { start: started.get(run.id) || Date.now() }, assets: { large_image: 'logo', large_text: 'SA Launcher' } });
-  else rpc.set({ details: 'В лаунчере', state: 'SA Launcher', timestamps: { start: Date.now() }, assets: { large_image: 'logo', large_text: 'SA Launcher' } });
+  if (run) rpc.set({ details: 'Играет в Minecraft ' + run.mc, state: run.name + (run.loader !== 'vanilla' ? ' · ' + run.loader : ''), timestamps: { start: started.get(run.id) || Date.now() }, assets: { large_image: 'logo', large_text: 'Voxlin' } });
+  else rpc.set({ details: 'В лаунчере', state: 'Voxlin', timestamps: { start: Date.now() }, assets: { large_image: 'logo', large_text: 'Voxlin' } });
 }
 function quitAll() {
   try { if (rpc) { rpc.clear(); rpc.close(); } } catch (_) {}
@@ -338,20 +340,21 @@ if (gotLock) {
   app.whenReady().then(() => {
     nativeTheme.themeSource = 'dark';
     store = new Store(app.getPath('userData')); store.purgeUnlicensed();
+    try { require('./core/migrate').renameLegacyInstances(path.join(app.getPath('userData'), 'instances')); } catch (_) {}
     const bus = (ch, data) => { emit(ch, data); if (ch === 'state') {
       if (data.running) started.set(data.id, Date.now());
       else {
         const nm = (() => { try { return inst.read(data.id).name; } catch (_) { return ''; } })();
         if (sleeper.gameEnded()) { /* интерфейс спал — окно создано заново */ }
         else if (store.settings.reopen && win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
-        if (store.settings.notify !== false && Notification.isSupported() && !(win && win.isFocused())) new Notification({ title: 'SA Launcher', body: nm + ': ' + (data.code ? 'Minecraft crashed (exit code ' + data.code + ')' : 'game closed') }).show();
+        if (store.settings.notify !== false && Notification.isSupported() && !(win && win.isFocused())) new Notification({ title: 'Voxlin', body: nm + ': ' + (data.code ? 'Minecraft crashed (exit code ' + data.code + ')' : 'game closed') }).show();
       } setTimeout(presence, 300); } };
     inst = new Instances({ dataDir: app.getPath('userData'), store, emit: bus });
     backend = new (require('./core/backend').Backend)({ cfg: require('../../package.json').backend, version: app.getVersion(), onChange: st => emit('backend', st) });
     loadRemoteCache(); scheduleTestPurge();
     inst.thumb = f => { const im = nativeImage.createFromPath(f); if (im.isEmpty()) throw new Error('bad image'); const z = im.getSize(); return 'data:image/png;base64,' + (z.width > 160 || z.height > 160 ? im.resize({ width: 160, height: 160, quality: 'good' }) : im).toPNG().toString('base64'); };
     bgs = new Backgrounds(app.getPath('userData'), store);
-    protocol.handle('sa-bg', req => { try { const u = new URL(req.url), f = u.hostname === 'f' && bgs.file(u.pathname.slice(1)); if (!f) return new Response('not found', { status: 404 }); return net.fetch(require('url').pathToFileURL(f).href); } catch (_) { return new Response('bad request', { status: 400 }); } });
+    protocol.handle('vox-bg', req => { try { const u = new URL(req.url), f = u.hostname === 'f' && bgs.file(u.pathname.slice(1)); if (!f) return new Response('not found', { status: 404 }); return net.fetch(require('url').pathToFileURL(f).href); } catch (_) { return new Response('bad request', { status: 400 }); } });
     skins = new Skins({ store, dataDir: app.getPath('userData'), siteUrl: cfg.siteUrl });
     for (const [name, fn] of Object.entries(handlers)) {
       ipcMain.handle('sa:' + name, async (_e, arg) => { try { return { ok: true, data: await fn(arg) }; } catch (e) { return { ok: false, error: e.message || String(e) }; } });

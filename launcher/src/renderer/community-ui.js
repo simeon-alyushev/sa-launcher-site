@@ -1,25 +1,25 @@
-/* SA Community (интерфейс): каталог сборок игроков, установка, публикация своей сборки, жалобы, очередь модерации владельца.
+/* Vox Community (интерфейс): каталог сборок игроков, установка, публикация своей сборки, жалобы, очередь модерации владельца.
  * Сборка = только список ссылок Modrinth (тип, slug, имя). Установка идёт через тот же мастер/планировщик, что и обычные сборки:
  * совместимость и зависимости проверяются так же, чужие файлы и адреса не скачиваются. Подключается после updates-ui.js. */
 (function () {
   'use strict';
   const L = () => (S.settings.lang === 'ru' || S.settings.lang === 'uk') ? 'ru' : 'en';
   const TX = {
-    ru: { title: 'SA Community', sub: 'Сборки игроков: только список модов, ресурспаков и шейдеров с Modrinth. Каждая сборка проходит проверку владельцем.', catalog: 'Каталог', mine: 'Мои сборки', queue: 'Модерация',
-      search: 'Поиск по названию или автору', newest: 'Новые', popular: 'Популярные', anyLoader: 'Любой загрузчик', empty: 'Пока ничего нет', more: 'Ещё', publish: 'Опубликовать сборку', notCfg: 'Сервер SA не настроен', notCfgD: 'Каталог появится, когда в package.json указан адрес бэкенда (см. worker/README.md).',
+    ru: { title: 'Vox Community', sub: 'Сборки игроков: только список модов, ресурспаков и шейдеров с Modrinth. Каждая сборка проходит проверку владельцем.', catalog: 'Каталог', mine: 'Мои сборки', queue: 'Модерация',
+      search: 'Поиск по названию или автору', newest: 'Новые', popular: 'Популярные', anyLoader: 'Любой загрузчик', empty: 'Пока ничего нет', more: 'Ещё', publish: 'Опубликовать сборку', notCfg: 'Сервер Voxlin не настроен', notCfgD: 'Каталог появится, когда в package.json указан адрес бэкенда (см. worker/README.md).',
       by: 'автор', dl: 'установок', items: 'элементов', open: 'Открыть', install: 'Установить как новую сборку', report: 'Пожаловаться', del: 'Удалить', close: 'Закрыть', mods: 'Моды', resourcepacks: 'Ресурспаки', shaders: 'Шейдеры',
       checking: 'Проверяю совместимость…', willInstall: 'Будет установлено', unavailable: 'Недоступно для этой версии (пропущено)', missing: 'Не найдено на Modrinth', go: 'Установить', working: 'Устанавливаю…', done: 'Сборка создана',
       reason: 'Причина жалобы', r_spam: 'Спам', r_inappropriate: 'Неприемлемое содержание', r_broken: 'Не работает', r_other: 'Другое', send: 'Отправить', reported: 'Жалоба отправлена', dup: 'Вы уже жаловались на эту сборку',
       pubT: 'Публикация сборки', pubInst: 'Сборка из лаунчера', pubName: 'Название (3–48)', pubDesc: 'Описание (до 300, без ссылок)', pubNote: 'Публикуются только элементы с Modrinth. После отправки сборка ждёт проверки владельцем.', pubOk: 'Отправлено на проверку', pubSkip: 'не с Modrinth, не будет опубликовано',
-      signIn: 'Для публикации и жалоб войдите аккаунтом Microsoft (сервер SA должен подтвердить ник)', status: { pending: 'на проверке', approved: 'одобрена', rejected: 'отклонена' }, why: 'Причина',
+      signIn: 'Для публикации и жалоб войдите аккаунтом Microsoft (сервер Voxlin должен подтвердить ник)', status: { pending: 'на проверке', approved: 'одобрена', rejected: 'отклонена' }, why: 'Причина',
       approve: 'Одобрить', reject: 'Отклонить', rejWhy: 'Причина отказа (необязательно)', reports: 'жалоб', queueEmpty: 'Очередь пуста', removed: 'Удалено', confirmDel: 'Удалить сборку?', loading: 'Загрузка…', ok: 'Готово', noItems: 'В сборке нет элементов, которые можно опубликовать' },
-    en: { title: 'SA Community', sub: 'Player-made packs: just a list of Modrinth mods, resource packs and shaders. Every pack is reviewed by the owner.', catalog: 'Catalog', mine: 'My packs', queue: 'Moderation',
-      search: 'Search by title or author', newest: 'Newest', popular: 'Popular', anyLoader: 'Any loader', empty: 'Nothing here yet', more: 'More', publish: 'Publish a pack', notCfg: 'SA server is not configured', notCfgD: 'The catalog appears once a backend URL is set in package.json (see worker/README.md).',
+    en: { title: 'Vox Community', sub: 'Player-made packs: just a list of Modrinth mods, resource packs and shaders. Every pack is reviewed by the owner.', catalog: 'Catalog', mine: 'My packs', queue: 'Moderation',
+      search: 'Search by title or author', newest: 'Newest', popular: 'Popular', anyLoader: 'Any loader', empty: 'Nothing here yet', more: 'More', publish: 'Publish a pack', notCfg: 'Vox server is not configured', notCfgD: 'The catalog appears once a backend URL is set in package.json (see worker/README.md).',
       by: 'by', dl: 'installs', items: 'items', open: 'Open', install: 'Install as a new instance', report: 'Report', del: 'Delete', close: 'Close', mods: 'Mods', resourcepacks: 'Resource packs', shaders: 'Shaders',
       checking: 'Checking compatibility…', willInstall: 'Will be installed', unavailable: 'Not available for this version (skipped)', missing: 'Not found on Modrinth', go: 'Install', working: 'Installing…', done: 'Instance created',
       reason: 'Report reason', r_spam: 'Spam', r_inappropriate: 'Inappropriate content', r_broken: 'Does not work', r_other: 'Other', send: 'Send', reported: 'Report sent', dup: 'You already reported this pack',
       pubT: 'Publish a pack', pubInst: 'Instance', pubName: 'Title (3–48)', pubDesc: 'Description (up to 300, no links)', pubNote: 'Only Modrinth items are published. After sending, the pack waits for the owner’s review.', pubOk: 'Sent for review', pubSkip: 'not from Modrinth, will not be published',
-      signIn: 'Sign in with a Microsoft account to publish or report (the SA server must verify your name)', status: { pending: 'in review', approved: 'approved', rejected: 'rejected' }, why: 'Reason',
+      signIn: 'Sign in with a Microsoft account to publish or report (the Vox server must verify your name)', status: { pending: 'in review', approved: 'approved', rejected: 'rejected' }, why: 'Reason',
       approve: 'Approve', reject: 'Reject', rejWhy: 'Rejection reason (optional)', reports: 'reports', queueEmpty: 'Queue is empty', removed: 'Removed', confirmDel: 'Delete this pack?', loading: 'Loading…', ok: 'Done', noItems: 'This instance has nothing that can be published' }
   };
   const X = k => TX[L()][k] !== undefined ? TX[L()][k] : TX.en[k];

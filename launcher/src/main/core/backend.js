@@ -1,5 +1,5 @@
 'use strict';
-// Клиент бэкенда SA (Cloudflare Worker, см. /worker). Бэкенд опционален: пока в package.json → "backend": {"url"} пусто,
+// Клиент бэкенда Voxlin (Cloudflare Worker, см. /worker). Бэкенд опционален: пока в package.json → "backend": {"url"} пусто,
 // status().configured === false и серверные функции недоступны (ничего не имитируется).
 // • Вход только для Microsoft: Minecraft-токен уходит на ВАШ Worker, UUID подтверждает Mojang. Ely.by и офлайн на сервер не отправляются.
 // • Сессия хранится ТОЛЬКО в памяти. Флаг owner — подсказка интерфейсу; права проверяет сервер при каждом вызове.
@@ -20,7 +20,7 @@ const ROUTES = {
   ownerTestList: () => ['GET', '/v1/owner/testaccounts'],
   ownerTestCreate: d => ['POST', '/v1/owner/testaccounts', { nick: d.nick }],
   ownerTestDelete: d => ['DELETE', '/v1/owner/testaccounts/' + id8(d)],
-  // SA Community. Публичные (без входа) помечены в PUBLIC
+  // Vox Community. Публичные (без входа) помечены в PUBLIC
   communityList: d => ['GET', '/v1/community/packs?' + qs({ q: d.q, sort: d.sort === 'popular' ? 'popular' : '', version: d.version, loader: d.loader, page: Math.max(0, Math.min(500, Number(d.page) || 0)) })],
   communityGet: d => ['GET', '/v1/community/packs/' + pid(d)],
   communityDownload: d => ['POST', '/v1/community/packs/' + pid(d) + '/download', {}],

@@ -1,4 +1,4 @@
-// Бэкенд SA (Cloudflare Worker + D1): вход, права владельца, конфигурация (переименование сборок), Discord, тестовые аккаунты на 4 часа, защита.   node scripts/test-worker.js
+// Бэкенд Voxlin (Cloudflare Worker + D1): вход, права владельца, конфигурация (переименование сборок), Discord, тестовые аккаунты на 4 часа, защита.   node scripts/test-worker.js
 // База — настоящий SQLite (как в D1), Mojang и Discord — подставные.
 const assert = require('assert'), fs = require('fs'), path = require('path');
 process.removeAllListeners('warning'); process.on('warning', () => {});
@@ -64,10 +64,10 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abcDEF-ghi_JKL';
   clock += 5000; const tB = (await login('tok-owner')).body.token; assert.strictEqual((await call('GET', '/v1/owner/ping', { token: tB })).status, 200, 'новый вход после выхода работает');
   const T = tB, TO = (await login('tok-other')).body.token;
 
-  // ---- конфигурация: переименование сборок SA для всех ----
+  // ---- конфигурация: переименование сборок Vox для всех ----
   assert.deepStrictEqual((await call('GET', '/v1/config')).body.builds, {}); assert.strictEqual((await call('GET', '/v1/config')).headers.get('cache-control'), 'public, max-age=60');
-  r = await call('PUT', '/v1/owner/config/builds', { token: T, body: { value: { 'vanilla-sa': { name: 'Классика SA', desc: 'Описание' } }, expectRev: 0 } }); assert(r.status === 200 && r.body.rev === 1);
-  assert.deepStrictEqual((await call('GET', '/v1/config')).body.builds, { 'vanilla-sa': { name: 'Классика SA', desc: 'Описание' } }, 'видно всем без входа');
+  r = await call('PUT', '/v1/owner/config/builds', { token: T, body: { value: { 'vanilla-sa': { name: 'Классика Vox', desc: 'Описание' } }, expectRev: 0 } }); assert(r.status === 200 && r.body.rev === 1);
+  assert.deepStrictEqual((await call('GET', '/v1/config')).body.builds, { 'vanilla-sa': { name: 'Классика Vox', desc: 'Описание' } }, 'видно всем без входа');
   assert.strictEqual((await call('PUT', '/v1/owner/config/builds', { token: TO, body: { value: {} } })).status, 403, 'не владелец не может менять');
   assert.strictEqual((await call('PUT', '/v1/owner/config/builds', { token: T, body: { value: { 'hacker-sa': { name: 'x' } } } })).status, 400, 'неизвестная сборка');
   assert.strictEqual((await call('PUT', '/v1/owner/config/builds', { token: T, body: { value: { 'pvp-sa': { name: '   ' } } } })).status, 400, 'пустое имя');
@@ -76,7 +76,7 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abcDEF-ghi_JKL';
   assert.strictEqual((await call('PUT', '/v1/owner/config/nonsense', { token: T, body: { value: {} } })).status, 404);
   // откат
   r = await call('POST', '/v1/owner/config/builds/rollback', { token: T, body: { rev: 1 } }); assert(r.status === 200 && r.body.rev === 3 && r.body.from === 1);
-  assert.deepStrictEqual((await call('GET', '/v1/config')).body.builds, { 'vanilla-sa': { name: 'Классика SA', desc: 'Описание' } });
+  assert.deepStrictEqual((await call('GET', '/v1/config')).body.builds, { 'vanilla-sa': { name: 'Классика Vox', desc: 'Описание' } });
   assert.strictEqual((await call('POST', '/v1/owner/config/builds/rollback', { token: T, body: { rev: 99 } })).status, 404);
   r = await call('GET', '/v1/owner/config', { token: T }); assert.deepStrictEqual(r.body.config.builds.history.map(h => h.rev), [3, 2, 1]); assert.strictEqual(r.body.config.builds.rev, 3);
   // ссылки

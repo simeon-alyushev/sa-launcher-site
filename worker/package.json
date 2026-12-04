@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Бэкенд SA Launcher на Cloudflare Workers + D1 (бесплатный тариф)",
+  "description": "Бэкенд Voxlin на Cloudflare Workers + D1 (бесплатный тариф)",
   "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "db:init": "wrangler d1 execute sa-backend --remote --file=schema.sql" },
   "devDependencies": { "wrangler": "^3.90.0" }
 }

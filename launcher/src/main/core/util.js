@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 
 const VERSION = require('../../../package.json').version;
-const UA = `SALauncher/${VERSION}`;
+const UA = `Voxlin/${VERSION}`;
 const OS = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux';
 const ARCH = process.arch === 'ia32' ? 'x86' : 'x64';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

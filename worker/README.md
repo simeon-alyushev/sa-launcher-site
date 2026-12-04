@@ -1,6 +1,6 @@
-# SA Backend (Cloudflare Workers + D1) — бесплатный тариф
+# Vox Backend (Cloudflare Workers + D1) — бесплатный тариф
 
-Что делает: подтверждает владельца (UUID от Mojang), даёт панели владельца API, хранит удалённую конфигурацию (имена сборок SA, ссылки), выдаёт тестовые аккаунты на 4 часа, шлёт объявления в Discord.
+Что делает: подтверждает владельца (UUID от Mojang), даёт панели владельца API, хранит удалённую конфигурацию (имена сборок Vox, ссылки), выдаёт тестовые аккаунты на 4 часа, шлёт объявления в Discord.
 
 ## Развёртывание (один раз, ~10 минут)
 1. Аккаунт на cloudflare.com (бесплатно, карта не нужна).
@@ -29,7 +29,7 @@ Workers — 100 000 запросов в сутки, D1 — 5 млн чтений
 ## Тесты
 `node launcher/scripts/test-worker.js` (Worker + настоящий SQLite, Mojang/Discord подставные) и `node launcher/scripts/test-backend.js` (клиент лаунчера ↔ настоящий код Worker).
 
-## SA Community (Часть 11)
+## Vox Community (Часть 11)
 Каталог сборок игроков: сборка — это только список ссылок Modrinth (`{type, slug, name}`), файлов и внешних адресов нет.
 - Публично: `GET /v1/community/packs?q=&sort=new|popular&loader=&version=&page=`, `GET /v1/community/packs/:id`, `POST …/:id/download` (1 счёт с IP на сборку в сутки).
 - С входом (Microsoft): `POST /v1/community/packs` (в очередь на проверку; ≤5 на проверке, ≤20 всего, ≤5 публикаций в час), `GET /v1/community/mine`, `POST …/:id/report` (одна жалоба от игрока; при 3 жалобах сборка скрывается и возвращается в очередь), `DELETE …/:id` (автор или владелец).

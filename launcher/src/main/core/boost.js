@@ -1,11 +1,12 @@
 'use strict';
-// SA Boost — «умные пресеты»: подбор памяти и JVM-флагов под ПК и версию Java + безопасная правка options.txt.
+// Vox Boost — «умные пресеты»: подбор памяти и JVM-флагов под ПК и версию Java + безопасная правка options.txt.
 // Ничего не скачивает, не ставит модов и не трогает файлы Mojang (клиент, библиотеки, ассеты).
 // Меняет только: поля экземпляра (boost) и пользовательский options.txt — и только после явного нажатия «Применить».
 const fs = require('fs'), os = require('os'), path = require('path');
 
 const PRESETS = ['balanced', 'fps', 'weak'];
-const BAK = 'options.txt.sa-boost.bak';
+const BAK = 'options.txt.vox-boost.bak';
+const OLD_BAK = 'options.txt.sa-boost.bak';                                // копии, сделанные до переименования, тоже должны откатываться
 const r512 = n => Math.floor(n / 512) * 512;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -77,21 +78,21 @@ function preview(gameDir, preset) {
   const f = file(gameDir);
   if (!fs.existsSync(f)) return { exists: false, changes: [], backup: false };
   const d = diff(fs.readFileSync(f, 'utf8'), preset);
-  return { exists: true, changes: d.changes.map(({ key, from, to }) => ({ key, from, to })), backup: fs.existsSync(path.join(gameDir, BAK)) };
+  return { exists: true, changes: d.changes.map(({ key, from, to }) => ({ key, from, to })), backup: fs.existsSync(path.join(gameDir, BAK)) || fs.existsSync(path.join(gameDir, OLD_BAK)) };
 }
 
 function applyOptions(gameDir, preset) {
   const f = file(gameDir); if (!fs.existsSync(f)) throw new Error('err:noOptions');
   const txt = fs.readFileSync(f, 'utf8'), d = diff(txt, preset), bak = path.join(gameDir, BAK);
   if (!d.changes.length) return { changed: 0 };
-  if (!fs.existsSync(bak)) fs.writeFileSync(bak, txt);                       // копия оригинала — только первая, чтобы откат вёл к «как было»
+  if (!fs.existsSync(bak) && !fs.existsSync(path.join(gameDir, OLD_BAK))) fs.writeFileSync(bak, txt);                       // копия оригинала — только первая, чтобы откат вёл к «как было»
   for (const c of d.changes) d.lines[c.idx] = c.key + ':' + c.to;
   fs.writeFileSync(f + '.tmp', d.lines.join(txt.includes('\r\n') ? '\r\n' : '\n')); fs.renameSync(f + '.tmp', f);
   return { changed: d.changes.length };
 }
 
 function revertOptions(gameDir) {
-  const bak = path.join(gameDir, BAK); if (!fs.existsSync(bak)) throw new Error('err:noBackup');
+  const bak = [BAK, OLD_BAK].map(n => path.join(gameDir, n)).find(p => fs.existsSync(p)); if (!bak) throw new Error('err:noBackup');
   fs.copyFileSync(bak, file(gameDir)); fs.unlinkSync(bak); return { ok: true };
 }
 

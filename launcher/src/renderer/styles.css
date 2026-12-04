@@ -1,4 +1,4 @@
-/* SA Launcher — всё закруглённое, без острых углов */
+/* Voxlin — всё закруглённое, без острых углов */
 :root{--bg:#0f1115;--card:#171a21;--card2:#1f232c;--tx:#f2f4f8;--mu:#9aa3b2;--ac:#4ade80;--acx:#06220f;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
  --bd:color-mix(in srgb,var(--tx) 9%,transparent);--r:26px;--r2:18px;--bl:0px;--sh:0 8px 28px rgba(0,0,0,.28);--tb:44px;
  font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
@@ -173,7 +173,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 .setrow .grow small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .setrow input[type=range]{width:200px;flex:none}
 
-/* сборки SA */
+/* сборки Vox */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .bcard{padding:18px;border-radius:28px;transition:transform .15s}.bcard:hover{transform:translateY(-2px)}
 

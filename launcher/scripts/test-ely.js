@@ -39,15 +39,15 @@ const cfg = require('../src/main/config');
   offline = true; assert.equal((await auth.ensureFresh(cfg, store, acc)).accessToken, 'ACC1'); offline = false;
 
   // authlib-injector: скачивание, проверка SHA-256, повторный запуск без сети
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-ely-')); mode = 'ok';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-ely-')); mode = 'ok';
   const jar = await ely.ensureInjector(dir); assert.ok(jar.endsWith('authlib-injector-1.2.5.jar')); assert.deepEqual(fs.readFileSync(jar), JAR);
   offline = true; assert.equal(await ely.ensureInjector(dir), jar); offline = false;
-  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-ely-')); mode = 'badsha';
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-ely-')); mode = 'badsha';
   await assert.rejects(() => ely.ensureInjector(dir2), /err:elyInjector/); assert.deepEqual(fs.readdirSync(path.join(dir2, 'authlib-injector')), []);
   offline = true; await assert.rejects(() => ely.ensureInjector(dir2), /err:elyInjector/); offline = false;
 
   // хранилище: clientToken шифруется вместе с токеном, Ely-аккаунт не удаляется при старте, прочие — удаляются
-  const sd = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-st-')); const st = new Store(sd);
+  const sd = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-st-')); const st = new Store(sd);
   st.saveAccount({ ...a, accessToken: 'ACC1', clientToken: 'CT' }); st.saveAccount({ p: 'offline', id: 'o1', name: 'Off', accessToken: '0' });
   st.purgeUnlicensed(); assert.deepEqual(st.accounts().map(x => x.p), ['ely']);
   const back = st.account(a.id); assert.equal(back.clientToken, 'CT'); assert.equal(back.accessToken, 'ACC1');

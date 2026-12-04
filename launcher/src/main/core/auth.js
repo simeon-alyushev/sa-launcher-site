@@ -3,7 +3,7 @@
 //   Microsoft OAuth -> Xbox Live -> XSTS -> Minecraft Services -> профиль.
 // Окно входа — официальная страница login.live.com внутри Electron; пароль лаунчер не видит,
 // он получает только одноразовый код из адреса перенаправления.
-// Client ID берётся из config.js (package.json -> "msClientId" или переменная SA_MS_CLIENT_ID).
+// Client ID берётся из config.js (package.json -> "msClientId" или переменная VOXLIN_MS_CLIENT_ID).
 const crypto = require('crypto');
 const { UA } = require('./util');
 
@@ -85,7 +85,7 @@ function askCode(cfg, BrowserWindow, parent) {
     const url = `${AUTH}?` + new URLSearchParams({ client_id: cfg.msClientId, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPE, prompt: 'select_account', state }).toString();
     const w = new BrowserWindow({
       width: 520, height: 700, parent: parent || undefined, modal: false, autoHideMenuBar: true, title: 'Вход через Microsoft',
-      webPreferences: { partition: 'sa-ms-' + state, contextIsolation: true, nodeIntegration: false, sandbox: true }
+      webPreferences: { partition: 'vox-ms-' + state, contextIsolation: true, nodeIntegration: false, sandbox: true }
     });
     let done = false;
     const finish = (err, code) => { if (done) return; done = true; current = null; try { w.destroy(); } catch (_) {} err ? reject(err) : resolve(code); };

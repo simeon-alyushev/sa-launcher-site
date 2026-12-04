@@ -1,7 +1,7 @@
 // Проверка хранилища своих фонов:  node scripts/test-bg.js
 const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const { Backgrounds } = require('../src/main/core/bg');
-const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-bg-')), src = path.join(d, 'src'); fs.mkdirSync(src);
+const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-bg-')), src = path.join(d, 'src'); fs.mkdirSync(src);
 const w = (n, b) => { const f = path.join(src, n); fs.writeFileSync(f, b); return f; };
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20)]);
 const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(20)]);

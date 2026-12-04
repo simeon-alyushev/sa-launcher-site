@@ -1,4 +1,4 @@
-// SA Performance Monitor: разбор данных ОС, расчёт загрузки, «недоступно ≠ 0», советы, жизненный цикл.   node scripts/test-perf.js
+// Vox Performance Monitor: разбор данных ОС, расчёт загрузки, «недоступно ≠ 0», советы, жизненный цикл.   node scripts/test-perf.js
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const P = require('../src/main/core/perf');
 

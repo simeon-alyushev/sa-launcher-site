@@ -20,7 +20,7 @@ const DEP_ALIAS = { fabric: 'fabric-api', 'fabric-api': 'fabric-api', modmenu: '
 const OF_CONFLICT = ['sodium', 'sodium-extra', 'iris', 'indium', 'reeses-sodium-options', 'sodium-options', 'immediatelyfast', 'embeddium', 'rubidium', 'oculus', 'canvas', 'vulkanmod', 'nvidium', 'optifine-compat'];
 // Запасные моды оптимизации для версий, где нет свежих Sodium/Lithium и др. (пробуются по очереди, недоступные пропускаются)
 const OLD_ALT = ['starlight', 'phosphor', 'lazydfu', 'smoothboot', 'krypton', 'ferrite-core', 'lithium', 'dynamic-fps'];
-// То, за что многие любят OptiFine, но отдельными модами (ставятся в сборки SA, если OptiFine не нужен)
+// То, за что многие любят OptiFine, но отдельными модами (ставятся в сборки Vox, если OptiFine не нужен)
 const PARITY = ['dynamic-fps', 'continuity', 'lambdynamiclights', 'cull-leaves'];
 
 module.exports = Instances => {
@@ -32,7 +32,7 @@ module.exports = Instances => {
   // ---------- замена мода, который не подходит под версию игры ----------
   P.findReplacement = async function (id, { pid, title, mc, loader }) {
     const have = projIds(this, id);
-    // 1) если мод из «Сборок SA» — берём запросы «по смыслу» из сборки
+    // 1) если мод из «Сборок Vox» — берём запросы «по смыслу» из сборки
     const proj = pid ? await MR.project(pid).catch(() => null) : null;
     const items = require('./builds').BUILDS.flatMap(b => b.mods);
     const item = items.find(x => (proj && (x.s || []).includes(proj.slug)) || Instances.similar(x.n, { title: title || '', slug: proj ? proj.slug : '' }));
@@ -356,7 +356,7 @@ module.exports = Instances => {
           try { installed.push(...await this.installProject(id, p.id)); got.add(s); } catch (_) {}
         }
       }
-      // «как у OptiFine» отдельными модами — для сборок SA и только если настоящий OptiFine не ставили
+      // «как у OptiFine» отдельными модами — для сборок Vox и только если настоящий OptiFine не ставили
       if (o.parity && !this.read(id).optifine) for (const s of PARITY) {
         const p = (await MR.projects([s]).catch(() => []))[0]; if (!p || projIds(this, id).has(p.id)) continue;
         try { installed.push(...await this.installProject(id, p.id)); } catch (_) {}

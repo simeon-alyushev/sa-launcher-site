@@ -1,4 +1,4 @@
-/* SA Owner: Developer Mode, панель владельца (SA Owner Panel) и согласие на статистику. Подключается после tools.js.
+/* Vox Owner: Developer Mode, панель владельца (Vox Owner Panel) и согласие на статистику. Подключается после tools.js.
  *
  * Важно: флаг «владелец» в интерфейсе — только подсказка, что показывать. Реальные права проверяет сервер при КАЖДОМ вызове
  * (UUID подтверждает Mojang, а не лаунчер); если сервер откажет, панель закроется. Ничего не имитируется: данные приходят с сервера,
@@ -8,34 +8,34 @@
   const ru = () => S.settings.lang === 'ru' || S.settings.lang === 'uk';
   const TX = {
     ru: {
-      cfg: 'Конфигурация', cfgD: 'Переименование сборок SA для всех пользователей. Меняются только название и описание; пустое поле = исходное значение. Изменения доходят до лаунчеров в течение ~30 минут (или при запуске).', cfgSave: 'Опубликовать', cfgSaved: 'Опубликовано', cfgHist: 'История версий', cfgRoll: 'Откатить', cfgRolled: 'Откат выполнен', cfgName: 'Название', cfgDesc: 'Описание', cfgLinks: 'Ссылки', cfgLinksD: 'Только https; discord — discord.gg / discord.com.',
+      cfg: 'Конфигурация', cfgD: 'Переименование сборок Vox для всех пользователей. Меняются только название и описание; пустое поле = исходное значение. Изменения доходят до лаунчеров в течение ~30 минут (или при запуске).', cfgSave: 'Опубликовать', cfgSaved: 'Опубликовано', cfgHist: 'История версий', cfgRoll: 'Откатить', cfgRolled: 'Откат выполнен', cfgName: 'Название', cfgDesc: 'Описание', cfgLinks: 'Ссылки', cfgLinksD: 'Только https; discord — discord.gg / discord.com.',
       dc: 'Discord', dcD: 'Отправить объявление в канал через вебхук. Упоминания (@everyone и т. п.) отключены.', dcText: 'Текст объявления (до 1000 символов)', dcSend: 'Отправить', dcSent: 'Отправлено',
       tst: 'Тестовые аккаунты', tstD: 'Офлайн-аккаунт на 4 часа по одноразовому коду. Срок задаёт сервер; после окончания аккаунт удаляется сам. Не больше 10 активных.', tstNick: 'Ник (3–16: латиница, цифры, _)', tstMake: 'Создать', tstCode: 'Код (показывается один раз)', tstCopy: 'Копировать', tstNone: 'Активных нет', tstLeft: 'осталось', tstDel: 'Удалить',
-      tstEnter: 'Ввести код тестового аккаунта', tstTitle: 'Тестовый аккаунт', tstNote: 'Код выдаёт владелец SA. Аккаунт офлайн, действует 4 часа и затем удаляется.', tstCodeIn: 'Код XXXX-XXXX-XXXX', tstGo: 'Активировать', tstOk: 'Тестовый аккаунт добавлен', tstTag: 'Тестовый · до', host: 'Сервер',
+      tstEnter: 'Ввести код тестового аккаунта', tstTitle: 'Тестовый аккаунт', tstNote: 'Код выдаёт владелец Voxlin. Аккаунт офлайн, действует 4 часа и затем удаляется.', tstCodeIn: 'Код XXXX-XXXX-XXXX', tstGo: 'Активировать', tstOk: 'Тестовый аккаунт добавлен', tstTag: 'Тестовый · до', host: 'Сервер',
       panel: 'Панель владельца', dash: 'Обзор', dev: 'Инструменты разработчика', sys: 'Система',
-      noAccess: 'Нет доступа', noAccessD: 'Панель доступна только владельцу SA Launcher (вход через Microsoft).',
+      noAccess: 'Нет доступа', noAccessD: 'Панель доступна только владельцу Voxlin (вход через Microsoft).',
       notCfg: 'Бэкенд не настроен', notCfgD: 'Панель владельца и статистика требуют сервера (Firebase). Пока в package.json → backend.url пусто, эти функции выключены. Инструкция: worker/README.md.',
       users: 'Пользователей (дали согласие)', audits: 'Записей аудита', reload: 'Обновить', loading: 'Загрузка…', backend: 'Бэкенд', project: 'Проект', region: 'Регион', session: 'Сессия',
       ping: 'Проверить связь', pingRes: 'Сервер ответил за', audit: 'Журнал аудита', auditD: 'Последние 50 действий владельца. Токены и секреты в журнал не попадают.', auditNone: 'Записей пока нет',
       devMode: 'Режим разработчика', devModeD: 'Показывает кнопку панели владельца. Сочетание клавиш — Ctrl+Shift+D. Права проверяет сервер, а не этот переключатель.',
       signOut: 'Выйти из режима администратора', signOutD: 'Права отключатся сразу, а сервер отзовёт сессию. Вернуться можно повторным входом через Microsoft.', signedOut: 'Права администратора отключены',
-      stats: 'Статистика использования', statsD: 'По умолчанию выключено. Если включить, SA получит ваш ник, UUID, версию лаунчера и время последней активности — только для списка пользователей владельца.',
-      adminMode: 'Режим администратора', adminOn: 'Вы вошли как владелец (подтверждено сервером)', bk: 'Сервер SA', bkOn: 'Подключён', bkOff: 'Не настроен', bkSend: 'При входе через Microsoft одноразовый токен Minecraft отправляется на сервер SA, чтобы подтвердить, кто вы (он не сохраняется и не пишется в логи). Ely.by и офлайн-аккаунты на сервер не отправляются.'
+      stats: 'Статистика использования', statsD: 'По умолчанию выключено. Если включить, Voxlin получит ваш ник, UUID, версию лаунчера и время последней активности — только для списка пользователей владельца.',
+      adminMode: 'Режим администратора', adminOn: 'Вы вошли как владелец (подтверждено сервером)', bk: 'Сервер Voxlin', bkOn: 'Подключён', bkOff: 'Не настроен', bkSend: 'При входе через Microsoft одноразовый токен Minecraft отправляется на сервер Voxlin, чтобы подтвердить, кто вы (он не сохраняется и не пишется в логи). Ely.by и офлайн-аккаунты на сервер не отправляются.'
     },
     en: {
-      cfg: 'Configuration', cfgD: 'Rename SA builds for everyone. Only name and description change; an empty field means the original. Changes reach launchers within ~30 minutes (or on start).', cfgSave: 'Publish', cfgSaved: 'Published', cfgHist: 'Version history', cfgRoll: 'Roll back', cfgRolled: 'Rolled back', cfgName: 'Name', cfgDesc: 'Description', cfgLinks: 'Links', cfgLinksD: 'https only; discord — discord.gg / discord.com.',
+      cfg: 'Configuration', cfgD: 'Rename Vox builds for everyone. Only name and description change; an empty field means the original. Changes reach launchers within ~30 minutes (or on start).', cfgSave: 'Publish', cfgSaved: 'Published', cfgHist: 'Version history', cfgRoll: 'Roll back', cfgRolled: 'Rolled back', cfgName: 'Name', cfgDesc: 'Description', cfgLinks: 'Links', cfgLinksD: 'https only; discord — discord.gg / discord.com.',
       dc: 'Discord', dcD: 'Post an announcement to the channel via webhook. Mentions (@everyone etc.) are disabled.', dcText: 'Announcement text (up to 1000 characters)', dcSend: 'Send', dcSent: 'Sent',
       tst: 'Test accounts', tstD: 'An offline account for 4 hours via a one-time code. The server sets the time; the account removes itself afterwards. At most 10 active.', tstNick: 'Nickname (3–16: letters, digits, _)', tstMake: 'Create', tstCode: 'Code (shown once)', tstCopy: 'Copy', tstNone: 'No active accounts', tstLeft: 'left', tstDel: 'Delete',
-      tstEnter: 'Enter a test account code', tstTitle: 'Test account', tstNote: 'The code is issued by the SA owner. The account is offline, lasts 4 hours, then is deleted.', tstCodeIn: 'Code XXXX-XXXX-XXXX', tstGo: 'Activate', tstOk: 'Test account added', tstTag: 'Test · until', host: 'Server',
+      tstEnter: 'Enter a test account code', tstTitle: 'Test account', tstNote: 'The code is issued by the Vox owner. The account is offline, lasts 4 hours, then is deleted.', tstCodeIn: 'Code XXXX-XXXX-XXXX', tstGo: 'Activate', tstOk: 'Test account added', tstTag: 'Test · until', host: 'Server',
       panel: 'Owner panel', dash: 'Overview', dev: 'Developer tools', sys: 'System',
-      noAccess: 'No access', noAccessD: 'The panel is available only to the SA Launcher owner (Microsoft sign-in).',
+      noAccess: 'No access', noAccessD: 'The panel is available only to the Voxlin owner (Microsoft sign-in).',
       notCfg: 'Backend is not configured', notCfgD: 'The owner panel and statistics need a server (Cloudflare Worker). Until backend.url is set in package.json, these features are off. Instructions: worker/README.md.',
       users: 'Users (consented)', audits: 'Audit entries', reload: 'Refresh', loading: 'Loading…', backend: 'Backend', project: 'Project', region: 'Region', session: 'Session',
       ping: 'Check connection', pingRes: 'Server replied in', audit: 'Audit log', auditD: 'Last 50 owner actions. Tokens and secrets never appear in the log.', auditNone: 'No entries yet',
       devMode: 'Developer mode', devModeD: 'Shows the owner panel button. Shortcut: Ctrl+Shift+D. Permissions are checked by the server, not by this switch.',
       signOut: 'Leave administrator mode', signOutD: 'Rights are removed at once and the server revokes the session. Sign in with Microsoft again to return.', signedOut: 'Administrator rights removed',
-      stats: 'Usage statistics', statsD: 'Off by default. If enabled, SA receives your nickname, UUID, launcher version and last activity time — only for the owner’s user list.',
-      adminMode: 'Administrator mode', adminOn: 'Signed in as owner (confirmed by the server)', bk: 'SA server', bkOn: 'Connected', bkOff: 'Not configured', bkSend: 'When you sign in with Microsoft, a one-time Minecraft token is sent to the SA server to confirm who you are (it is not stored or logged). Ely.by and offline accounts are never sent to the server.'
+      stats: 'Usage statistics', statsD: 'Off by default. If enabled, Vox receives your nickname, UUID, launcher version and last activity time — only for the owner’s user list.',
+      adminMode: 'Administrator mode', adminOn: 'Signed in as owner (confirmed by the server)', bk: 'Vox server', bkOn: 'Connected', bkOff: 'Not configured', bkSend: 'When you sign in with Microsoft, a one-time Minecraft token is sent to the Vox server to confirm who you are (it is not stored or logged). Ely.by and offline accounts are never sent to the server.'
     }
   };
   const X = k => (TX[ru() ? 'ru' : 'en'][k] !== undefined ? TX[ru() ? 'ru' : 'en'][k] : TX.en[k]);
@@ -148,7 +148,7 @@
     main.insertAdjacentHTML('beforeend', html);
   };
 
-  // «О программе»: если сервер SA подключён, честно говорим, что именно на него уходит
+  // «О программе»: если сервер Voxlin подключён, честно говорим, что именно на него уходит
   const origAbout = window.viewAbout;
   window.viewAbout = function () {
     origAbout.apply(this, arguments);

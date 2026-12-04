@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
     if (/^[a-z]+$/.test(g('loader'))) facets.push([`categories:${g('loader')}`]);
     if (/^[\w.-]+$/.test(g('version'))) facets.push([`versions:${g('version')}`]);
     const off = Math.max(0, parseInt(g('offset')) || 0);
-    const r = await fetch('https://api.modrinth.com/v2/search?limit=20&offset=' + off + '&index=' + (g('q') ? 'relevance' : 'downloads') + '&query=' + encodeURIComponent(g('q')) + '&facets=' + encodeURIComponent(JSON.stringify(facets)), { headers: { 'User-Agent': 'SA-Launcher-Site' } });
+    const r = await fetch('https://api.modrinth.com/v2/search?limit=20&offset=' + off + '&index=' + (g('q') ? 'relevance' : 'downloads') + '&query=' + encodeURIComponent(g('q')) + '&facets=' + encodeURIComponent(JSON.stringify(facets)), { headers: { 'User-Agent': 'Voxlin-Site' } });
     if (!r.ok) return CF.json({ error: 'Modrinth: HTTP ' + r.status }, 502, 'no-store');
     const d = await r.json();
     return CF.json({ results: (d.hits || []).map(h => ({ src: 'modrinth', id: h.project_id, title: h.title, desc: h.description, icon: h.icon_url, downloads: h.downloads, author: h.author, url: `https://modrinth.com/${type}/${h.slug}`, type })) });

@@ -7,7 +7,7 @@ export const json = (o, s = 200, cache = 'public, max-age=60') => new Response(J
 
 export async function cf(env, path, opt = {}) {
   if (!env.CF_API_KEY) { const e = new Error('CF_API_KEY не задан на сервере'); e.status = 501; throw e; }
-  const r = await fetch(BASE + path, { method: opt.method || 'GET', headers: { 'x-api-key': env.CF_API_KEY, Accept: 'application/json', 'User-Agent': 'SA-Launcher-Site', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
+  const r = await fetch(BASE + path, { method: opt.method || 'GET', headers: { 'x-api-key': env.CF_API_KEY, Accept: 'application/json', 'User-Agent': 'Voxlin-Site', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
   if (!r.ok) { const e = new Error('CurseForge: HTTP ' + r.status); e.status = 502; throw e; }
   return r.json();
 }

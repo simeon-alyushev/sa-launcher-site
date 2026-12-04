@@ -1,4 +1,4 @@
-; SA Launcher: extra installer page "Create a desktop shortcut?"
+; Voxlin: extra installer page "Create a desktop shortcut?"
 ; (directory choice and licence pages are the standard electron-builder pages)
 ; NOTE: everything that only the installer needs is guarded with BUILD_UNINSTALLER,
 ; otherwise the uninstaller pass reports "unreferenced function/variable" warnings,
@@ -7,18 +7,18 @@
 
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
-Var SA_ScCheck
-Var SA_ScState
-Var SA_Dlg
+Var VX_ScCheck
+Var VX_ScState
+Var VX_Dlg
 
 !macro customInit
-  StrCpy $SA_ScState 1
+  StrCpy $VX_ScState 1
 !macroend
 
 ; The page functions are defined here (not in customHeader) because the MUI2 macros
 ; (MUI_HEADER_TEXT) are only available once the assisted-installer pages are being declared.
 !macro customPageAfterChangeDir
-  Function SA_ShortcutPage
+  Function VX_ShortcutPage
     ${If} ${Silent}
       Abort
     ${EndIf}
@@ -39,27 +39,27 @@ Var SA_Dlg
         StrCpy $1 "Additional tasks"
         StrCpy $2 "Create a desktop shortcut"
     ${EndSwitch}
-    !insertmacro MUI_HEADER_TEXT "SA Launcher" "$1"
+    !insertmacro MUI_HEADER_TEXT "Voxlin" "$1"
     nsDialogs::Create 1018
     Pop $0
-    StrCpy $SA_Dlg $0
+    StrCpy $VX_Dlg $0
     ${If} $0 == error
       Abort
     ${EndIf}
     ${NSD_CreateCheckbox} 0 10u 100% 12u "$2"
     Pop $0
-    StrCpy $SA_ScCheck $0
-    ${NSD_SetState} $0 $SA_ScState
+    StrCpy $VX_ScCheck $0
+    ${NSD_SetState} $0 $VX_ScState
     nsDialogs::Show
   FunctionEnd
-  Function SA_ShortcutPageLeave
-    ${NSD_GetState} $SA_ScCheck $SA_ScState
+  Function VX_ShortcutPageLeave
+    ${NSD_GetState} $VX_ScCheck $VX_ScState
   FunctionEnd
-  Page custom SA_ShortcutPage SA_ShortcutPageLeave
+  Page custom VX_ShortcutPage VX_ShortcutPageLeave
 !macroend
 
 !macro customInstall
-  ${If} $SA_ScState == 1
+  ${If} $VX_ScState == 1
     CreateShortCut "$DESKTOP\${SHORTCUT_NAME}.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0
   ${EndIf}
 !macroend

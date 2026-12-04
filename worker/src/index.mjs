@@ -1,4 +1,4 @@
-// SA Backend: Cloudflare Worker + D1. Маршруты — см. worker/README.md. Все изменения делает только владелец (проверяется на каждый запрос).
+// Vox Backend: Cloudflare Worker + D1. Маршруты — см. worker/README.md. Все изменения делает только владелец (проверяется на каждый запрос).
 import { normUuid, ownerUuidFrom, verifyMinecraft, AuthError, signToken, verifyToken, auditEntry, scrub, CONFIG_SCHEMAS, ValidationError,
   genCode, normCode, validCode, sha256hex, validNick, TEST_TTL_MS, TEST_MAX_ACTIVE,
   validatePack, validReason, validPackId, PACK_MAX_PENDING, PACK_MAX_TOTAL, REPORTS_TO_HIDE } from './core.mjs';
@@ -115,7 +115,7 @@ async function discordAnnounce(req, env, deps, now) {
   const s = await owner(req, env, now), b = await readBody(req), text = String(b.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
   if (!text || text.length > 1000) throw new HttpError(400, 'badrequest');
   if (!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_\-]+$/.test(String(env.DISCORD_WEBHOOK || ''))) throw new HttpError(503, 'unconfigured');
-  let r; try { r = await deps.fetch(env.DISCORD_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text, username: 'SA Launcher', allowed_mentions: { parse: [] } }), signal: AbortSignal.timeout(8000) }); }   // allowed_mentions: ни @everyone, ни пингов
+  let r; try { r = await deps.fetch(env.DISCORD_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text, username: 'Voxlin', allowed_mentions: { parse: [] } }), signal: AbortSignal.timeout(8000) }); }   // allowed_mentions: ни @everyone, ни пингов
   catch (_) { throw new HttpError(502, 'upstream'); }
   if (!r.ok) throw new HttpError(502, 'upstream');
   await audit(env, s.uuid, 'discord.announce', '', { length: text.length }, now);
@@ -160,7 +160,7 @@ async function ownerAudit(req, env, url, now) {
   return json(200, { ok: true, entries: rows.map(r => { let d = {}; try { d = JSON.parse(r.details); } catch (_) {} return { at: r.at, actor: r.actor, action: r.action, target: r.target, details: scrub(d) }; }) });
 }
 
-// ---- SA Community ----
+// ---- Vox Community ----
 const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
 const packOut = (r, full) => { const o = { id: r.id, title: r.title, desc: r.descr, mcVersion: r.mc_version, loader: r.loader, author: r.author_name, downloads: r.downloads, status: r.status, createdAt: r.created_at };
   if (full) { try { o.items = JSON.parse(r.items); } catch (_) { o.items = []; } o.itemCount = o.items.length; } else { try { o.itemCount = JSON.parse(r.items).length; } catch (_) { o.itemCount = 0; } }

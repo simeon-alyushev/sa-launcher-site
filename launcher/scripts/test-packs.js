@@ -65,7 +65,7 @@ globalThis.fetch = async (url) => {
 };
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-pack-test-')); let pass = 0;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-pack-test-')); let pass = 0;
   const t = async (name, fn) => { try { await fn(); pass++; console.log('  ✓', name); } catch (e) { console.error('  ✗', name, '\n   ', e.stack || e); process.exitCode = 1; } };
   const events = []; const inst = new Instances({ dataDir: dir, store: { settings: {} }, emit: (c, d) => events.push([c, d]) });
   let prepared = []; inst.prepareWithFallback = async id => { prepared.push(id); return inst.read(id); };

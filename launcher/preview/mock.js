@@ -6,7 +6,7 @@
   const svg = c => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${c}"/></svg>`);
   const settings = { lang: q.get('lang') || 'ru', theme: q.get('theme') || 'dark', accent: '#6c8cff', uiMode: q.get('mode') === 'simple' ? 'simple' : 'advanced', welcomed: q.get('welcome') !== '1', memory: 4096, selected: 'a1', checkUpdates: false, lite: q.get('lite') === '1', anims: q.get('anims') !== '0', customBg: '#12141a', customCard: '#1b1f29', customBgs: [], customBgSel: '' };
   const inst = [
-    { id: 'i1', name: 'Vanilla SA', mc: '1.21.1', loader: 'fabric', loaderVersion: '0.16.9', iconData: '', playtime: 7200, lastPlayed: now - 36e5, group: '', memory: 4096 },
+    { id: 'i1', name: 'Vox Vanilla', mc: '1.21.1', loader: 'fabric', loaderVersion: '0.16.9', iconData: '', playtime: 7200, lastPlayed: now - 36e5, group: '', memory: 4096 },
     { id: 'i2', name: 'Моя сборка', mc: '1.20.1', loader: 'forge', loaderVersion: '47.2.0', iconData: '', playtime: 0, lastPlayed: 0, group: 'Мои', memory: 6144,
       manual: [{ name: 'someblocked-mod.jar', reason: 'blocked', url: 'https://www.curseforge.com/projects/1', kind: 'mod' }] },
     { id: 'i3', name: 'Чистая 26.1', mc: '26.1', loader: 'vanilla', loaderVersion: '', iconData: '', playtime: 600, lastPlayed: now - 864e5, group: '' }
@@ -32,17 +32,17 @@
     'perf:snapshot': () => window.__perf || { alive: true, allocMB: 4096, advice: [{ code: 'ramNearLimit', rss: 3980, alloc: 4096 }], summary: { gameCpu: { avg: 38, max: 71 }, sysCpu: { avg: 45, max: 80 } },
       samples: Array.from({ length: 40 }, (_, k) => ({ gameCpu: k % 13 === 5 ? null : 30 + 25 * Math.sin(k / 4), gameRamMB: 2600 + k * 35, allocMB: 4096, sysCpu: 40 + 20 * Math.cos(k / 5), sysRamUsedMB: 9000 + k * 20, sysRamTotalMB: 16000, gpu: null, fps: null, tps: null, heapMB: null })) },
     'updates:report': () => window.__upd || ({ time: Date.now(), latestGame: '1.21.4', launcher: { current: '1.9.7', latest: '1.9.8', available: true }, instances: [
-      { id: 'i1', name: 'Vanilla SA', mc: '1.21.1', loader: 'fabric', running: false, error: '', newGame: '1.21.4', updates: [
+      { id: 'i1', name: 'Vox Vanilla', mc: '1.21.1', loader: 'fabric', running: false, error: '', newGame: '1.21.4', updates: [
         { file: 'a.jar', title: 'Sodium', from: '0.6.0', to: '0.6.1', stable: true, vtype: 'release', major: false },
         { file: 'b.jar', title: 'Iris', from: '1.7.0', to: '1.8.0-beta', stable: false, vtype: 'beta', major: false },
         { file: 'c.jar', title: 'Create', from: '5.1', to: '6.0', stable: true, vtype: 'release', major: true }] },
-      { id: 'i2', name: 'PvP SA', mc: '1.8.9', loader: 'forge', running: false, error: 'offline', updates: [], newGame: '' }] }),
+      { id: 'i2', name: 'Vox PvP', mc: '1.8.9', loader: 'forge', running: false, error: 'offline', updates: [], newGame: '' }] }),
     'recovery:info': () => window.__rec || ({ trashSize: 4200000, trash: [{ id: '2026-11-28T10/sodium.jar', file: 'sodium.jar', title: 'Sodium', version: '0.6.1', reason: 'removed', time: Date.now() - 3600e3, size: 1900000 }, { id: 'archive/old.jar', file: 'old.jar', title: '', version: '', reason: 'archive', time: Date.now() - 86400e3, size: 2300000 }],
       points: [{ name: 'snap-1', kind: 'manual', time: Date.now() - 600e3, reason: 'install', label: '', mods: 24, size: 52000000, undone: false, fixed: [] }, { name: 'repair-2', kind: 'repair', time: Date.now() - 86400e3, reason: 'clean', label: 'до обновления', mods: 22, size: 50000000, undone: true, fixed: [] }] }),
-    'inst:list': () => inst, 'inst:recent': () => q.get('recent') === '1' ? { worlds: [{ inst: 'i1', folder: 'Новый мир', name: 'Новый мир', instName: 'Vanilla SA', icon: '' }, { inst: 'i1', folder: 'Выживание', name: 'Выживание', instName: 'Моя сборка', icon: '' }], servers: [{ inst: 'i1', ip: 'play.example.net', name: 'Example Server', icon: '' }] } : { worlds: [], servers: [] }, 'mc:versions': () => mcv,
+    'inst:list': () => inst, 'inst:recent': () => q.get('recent') === '1' ? { worlds: [{ inst: 'i1', folder: 'Новый мир', name: 'Новый мир', instName: 'Vox Vanilla', icon: '' }, { inst: 'i1', folder: 'Выживание', name: 'Выживание', instName: 'Моя сборка', icon: '' }], servers: [{ inst: 'i1', ip: 'play.example.net', name: 'Example Server', icon: '' }] } : { worlds: [], servers: [] }, 'mc:versions': () => mcv,
     'loader:versions': () => ['0.16.9', '0.16.8'], 'loader:fallback': () => '26.2',
     'cat:search': o => ({ total: 40, limit: 20, hits: ['Sodium', 'Lithium', 'Iris Shaders', 'Create'].map((n, i) => hit(n, i + 1, o && o.src)) }),
-    'build:list': () => [{ id: 'vanilla-sa', name: 'Vanilla SA', loader: 'fabric', desc: 'Ванильный опыт с оптимизацией и красотой', icon: '../src/renderer/builds/vanilla-sa.jpg', mods: ['Sodium', 'Lithium'], resourcepacks: ['Faithful'], shaders: ['Complementary'] }],
+    'build:list': () => [{ id: 'vanilla-sa', name: 'Vox Vanilla', loader: 'fabric', desc: 'Ванильный опыт с оптимизацией и красотой', icon: '../src/renderer/builds/vanilla-sa.jpg', mods: ['Sodium', 'Lithium'], resourcepacks: ['Faithful'], shaders: ['Complementary'] }],
     'build:versions': () => ['26.1', '1.21.1'],
     'inst:content': o => o.kind === 'mods' || o.kind === 'mod' ? [{ file: 'sodium.jar', title: 'Sodium', version: '0.6.0', enabled: true, pid: 'AANobbMI', icon: svg('#48a'), size: 900000 }, { file: 'lithium.jar', title: 'Lithium', version: '0.14', enabled: false, pid: 'gvQqBUqZ', icon: svg('#8a4'), size: 500000 }] : [],
     'inst:worlds': () => [{ name: 'Новый мир', size: 52e6, time: now - 36e5 }, { name: 'Выживание', size: 310e6, time: now - 5 * 864e5 }],
