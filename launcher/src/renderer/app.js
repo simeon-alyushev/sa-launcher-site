@@ -1114,6 +1114,11 @@ function viewAbout() {
 }
 
 /* ---------- Приветствие (3 шага) ---------- */
+// Окно «Что нового» после обновления (один раз на версию)
+function whatsNew(w) {
+  const ru = S.settings.lang === 'ru' || S.settings.lang === 'uk', T = ru ? { t: 'Лаунчер обновлён до', none: 'Список изменений сейчас недоступен — смотри подробности на странице релиза на GitHub.', ok: 'Отлично' } : { t: 'Launcher updated to', none: 'The changelog is not available right now — see the release page on GitHub.', ok: 'Great' };
+  modal(`<h2>${ic('check')} ${esc(T.t)} ${esc(w.version)}</h2>${w.notes && w.notes.length ? `<ul class="wnl" style="margin:8px 0 14px 18px;line-height:1.5;max-height:50vh;overflow:auto">${w.notes.map(n => `<li>${esc(n.text)}${n.pr ? ` <span class="mu sm">#${n.pr}</span>` : ''}</li>`).join('')}</ul>` : `<p class="mu">${esc(T.none)}</p>`}<div class="foot"><button class="btn p" data-close>${esc(T.ok)}</button></div>`);
+}
 function welcome(step = 1) {
   const steps = [[1, 'user', 'w1T', 'w1D'], [2, 'box', 'w2T', 'w2D'], [3, 'play', 'w3T', 'w3D']], cur2 = steps[step - 1];
   const act = step === 1 ? `<button class="btn p" id="wa">${ic('user')}${esc(cur() ? t('done') : t('signIn'))}</button>` : step === 2 ? `<div class="row gap wrap"><button class="btn p" data-go="builds" data-wclose>${ic('box')}${esc(t('saBuilds'))}</button><button class="btn" data-new data-wclose>${ic('plus')}${esc(t('newInst'))}</button></div>` : '';
@@ -1358,6 +1363,7 @@ document.addEventListener('click', async ev => {
   if (!S.settings.designV) { const p = { designV: 2 }; if (S.settings.theme === 'dark') p.theme = 'voxlin'; if (S.settings.accent === '#4ade80') p.accent = '#a855f7'; Object.assign(S.settings, p); api('settings:set', p).catch(() => {}); }   // новый облик: тёмная тема и зелёный акцент прежнего дизайна → Voxlin (свои выборы не трогаем)
   applyTheme({ instant: true }); await refresh(); renderRail(); renderView(); loadRecent();
   if (S.settings.welcomed === false) welcome(1);
+  else api('whatsnew:get').then(w => { if (w && w.version) whatsNew(w); }).catch(() => {});
   api('app:pendingLink').then(l => { if (l) deepLink(l); }).catch(() => {});
   if (S.settings.checkUpdates !== false) api('launcher:check').then(r => { S.lupd = r; if (r.available) toast(t('newVer') + ': ' + r.latest, 'ok'); }).catch(() => {});
   sa.on((ch, d) => {
