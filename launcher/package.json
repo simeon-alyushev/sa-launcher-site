@@ -5,7 +5,7 @@
   "description": "Voxlin — лаунчер Minecraft со сборками, каталогом Modrinth, вход через Microsoft",
   "author": "Simeon Alyushev",
   "license": "UNLICENSED",
-  "site": "https://sa-launcher.pages.dev",
+  "site": "https://voxlin-launcher.pages.dev",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
