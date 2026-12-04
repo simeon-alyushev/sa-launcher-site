@@ -20,7 +20,7 @@
 #wx-acc .l1{left:.76em;top:-.08em}
 #wx-acc .l2{left:.58em;top:.82em}
 /* очки 16×5 px: по центру иконки */
-#wx-acc .sg{width:.9em;left:.05em;top:.36em;transform-origin:50% 0}
+#wx-acc .sg{width:.9em;left:.05em;top:.23em;transform-origin:50% 0}
 
 /* --- «Экономия ресурсов» и отсутствие движения: никаких движущихся объектов --- */
 @media(prefers-reduced-motion:reduce){#wx-pane,#wx-pane-old{display:none}}
