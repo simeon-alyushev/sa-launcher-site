@@ -76,3 +76,6 @@ html.vx-gl #fx{filter:hue-rotate(var(--gh,0deg)) saturate(1.5)}
 #vx-hud{position:fixed;top:54px;left:50%;translate:-50% 0;z-index:26;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 20px 11px;background:rgba(5,2,12,.82);border:1px solid var(--ac);box-shadow:0 0 24px -6px var(--ac);font:600 11px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--tx);opacity:0;transition:opacity .4s}
 #vx-hud span{font-weight:400;letter-spacing:.08em;color:var(--mu);font-size:10.5px}
 #vx-hud i{display:block;height:2px;width:0;background:var(--ac);box-shadow:0 0 8px var(--ac);align-self:flex-start;margin-top:3px}
+
+/* панель внизу всегда тёмная — подписи на ней светлые и в светлых погодных темах */
+.rail-in{color:#ece6ff}.rail-in .nav{color:#bdb2d8}.rail-in .nav:hover,.rail-in .nav.on{color:#fff}

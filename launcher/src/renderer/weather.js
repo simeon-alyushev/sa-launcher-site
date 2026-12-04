@@ -97,7 +97,9 @@ const SAWeather = (() => {
   function sync() {                                           // совместить слой аксессуаров с логотипом (он пересоздаётся при каждой перерисовке панели)
     if (!accRoot) return; const l = document.querySelector('.rail .logo'); if (!l) { accRoot.style.display = 'none'; return; }
     const r = l.getBoundingClientRect(); if (!r.width) return; accRoot.style.display = '';
-    accRoot.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--L:${r.width}px`;
+    // у логотипа вокруг рисунка есть пустые поля: шапка/зонт/шарф сажаем на сам рисунок (доли x, y, ширина, высота), а не на край картинки
+    const b = (l.dataset.box || '0,0,1,1').split(',').map(Number), x = r.left + r.width * b[0], y = r.top + r.height * b[1], w = r.width * b[2], h = r.height * b[3];
+    accRoot.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--L:${w}px`;
   }
   async function accRemove(animate) {
     const t = acc.theme; if (!t) return; const c = makeCtx(interrupted ? 3 : 1); acc.ctx = c;
@@ -165,6 +167,13 @@ const SAWeather = (() => {
     ghostHost = mk('', '', 'i'); ghostHost.id = 'wx-g'; accRoot = mk('', ''); accRoot.id = 'wx-acc';
     app.append(accRoot, ghostHost);
     addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(sync, 120); });
+    // панель внизу по центру: когда в ней что-то появляется (вкладка, кнопка, подпись), логотип сдвигается — слой аксессуаров должен ехать следом
+    const rail = document.getElementById('rail');
+    if (rail && window.ResizeObserver) {
+      let q = 0; const kick = () => { if (!q) q = requestAnimationFrame(() => { q = 0; sync(); }); }, ro = new ResizeObserver(kick);
+      const watch = () => { ro.disconnect(); const ri = rail.querySelector('.rail-in'); if (ri) ro.observe(ri); };
+      new MutationObserver(() => { watch(); kick(); }).observe(rail, { childList: true, subtree: true }); watch();
+    }
     document.addEventListener('visibilitychange', () => ctxs.forEach(c => document.hidden ? c.pause() : c.play()));
   }
   const debug = () => ({ pumping, acc: acc.theme, amb: amb.theme, ctxs: ctxs.size, anims: [...ctxs].reduce((n, c) => n + c.size, 0), pane: PANES().debug(), paneStyle, fx: SAFx.active, fxMode: SAFx.mode, accChildren: accRoot ? accRoot.children.length : 0 });
