@@ -130,7 +130,7 @@ class Instances {
     this.running.set(id, null); this.emit('state', { id, running: true });
     const tail = []; const t1 = Date.now();
     try {
-      require('./voxpack').apply(this.game(id), i.mc, i.loader, st.voxPack !== false);   // Voxlin Pack: оформление игры (только для запуска из лаунчера)
+      require('./voxpack').apply(this.game(id), i.mc, i.loader, st.voxPack !== false, path.join(this.shared, 'versions', i.mc, i.mc + '.jar'));   // Voxlin Pack: оформление игры (только для запуска из лаунчера)
       const child = await mc.launch({
         shared: this.shared, instDir: this.path(id), versionId: i.versionId, inst: i, account: acc, settings: st,
         quick, progress: this.progress(task, i.name), log: line => { tail.push(line); if (tail.length > 600) tail.shift(); this.emit('log', { id, line }); if (opts.probe) try { opts.probe.onLine(line); } catch (_) {} },
