@@ -1,7 +1,7 @@
 {
   "name": "voxlin",
   "productName": "Voxlin",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "description": "Voxlin — лаунчер Minecraft со сборками, каталогом Modrinth, вход через Microsoft",
   "author": "Simeon Alyushev",
   "license": "UNLICENSED",
